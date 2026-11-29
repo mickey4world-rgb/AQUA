@@ -28,6 +28,9 @@ export function securityEventWeight(input: {
       return 2;
     case "invalid_request":
       return input.severity === "low" ? 0.5 : 2;
+    case "attack_signature":
+      // 手口が確定した要求。侵入狙いは 2 回、試行は 6 回、探索は 20 回でブロック
+      return input.severity === "high" ? 30 : input.severity === "medium" ? 10 : 3;
     case "auto_blocked":
       return 0;
     default:

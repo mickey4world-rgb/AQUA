@@ -3,6 +3,7 @@ export type SecurityEventType =
   | "automation_auth_denied"
   | "rate_limited"
   | "invalid_request"
+  | "attack_signature"
   | "auto_blocked";
 
 export type SecurityEventSeverity = "low" | "medium" | "high";
@@ -25,6 +26,11 @@ export interface SecurityEvent {
   reason: string;
   mitigation: string;
   createdAt: string;
+  /** attack_signature のときの手口 ID と一致箇所 */
+  technique?: string;
+  evidence?: string;
+  network?: string;
+  incidentId?: string;
 }
 
 export interface RecordSecurityEventInput {
@@ -35,4 +41,8 @@ export interface RecordSecurityEventInput {
   attackLabel: string;
   reason: string;
   mitigation: string;
+  technique?: string;
+  evidence?: string;
+  network?: string;
+  incidentId?: string;
 }

@@ -2,6 +2,7 @@ import { createHash } from "crypto";
 import { resolveClientIp } from "@/lib/client-ip";
 import { rejectIfSourceBlocked } from "@/lib/server/security-blocklist";
 import { recordSecurityEvent } from "@/lib/server/security-event";
+import { rejectIfAttackSignature } from "@/lib/server/security-waf-guard";
 
 type RateBucket = {
   count: number;
@@ -45,6 +46,8 @@ export async function enforcePublicRequestProtection(
 ): Promise<Response | null> {
   const blocked = await rejectIfSourceBlocked(request);
   if (blocked) return blocked;
+  const attack = await rejectIfAttackSignature(request);
+  if (attack) return attack;
 
   const contentLength = Number(request.headers.get("content-length") ?? "0");
   if (

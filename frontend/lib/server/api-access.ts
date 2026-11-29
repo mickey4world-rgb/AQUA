@@ -4,6 +4,7 @@ import { resolveCanonicalPrincipal } from "@/lib/server/users";
 import { logApiAccess } from "@/lib/server/access-log";
 import { recordSecurityEvent } from "@/lib/server/security-event";
 import { rejectIfSourceBlocked } from "@/lib/server/security-blocklist";
+import { rejectIfAttackSignature } from "@/lib/server/security-waf-guard";
 
 export function getRequestStartedAt(): number {
   return Date.now();
@@ -33,6 +34,8 @@ export async function withApiAccessLog(
   const startedAt = getRequestStartedAt();
   const blocked = await rejectIfSourceBlocked(request);
   if (blocked) return blocked;
+  const attack = await rejectIfAttackSignature(request);
+  if (attack) return attack;
   const authOrResponse = requireAuthOrResponse(request);
   if (authOrResponse instanceof Response) {
     await recordSecurityEvent({

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import SecurityTriagePanel from "@/components/costs/SecurityTriagePanel";
 import SecurityStatusChatPanel from "@/components/costs/SecurityStatusChatPanel";
 import AttackWorldMap from "@/components/costs/security/AttackWorldMap";
+import SecurityIncidentPanel from "@/components/costs/security/SecurityIncidentPanel";
 import { countryNameJa } from "@/lib/security-attack-insights";
 import {
   AreaChart,
@@ -61,6 +62,40 @@ function fillMonthDays(month: string, byDay: Array<{ date: string; count: number
   });
 }
 
+const LAYER_VISUALS: Record<
+  string,
+  { tag: string; topBar: string; ring: string; pill: string; iconPath: string }
+> = {
+  edge: {
+    tag: "第1層 · 外周",
+    topBar: "from-sky-400/80 via-cyan-300/60 to-transparent",
+    ring: "border-sky-400/35 bg-sky-500/10 text-sky-200",
+    pill: "border-sky-400/30 bg-sky-500/10 text-sky-200",
+    iconPath: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-8.5 9h17M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z",
+  },
+  auth: {
+    tag: "第2層 · 認証",
+    topBar: "from-cyan-400/80 via-sky-300/60 to-transparent",
+    ring: "border-cyan-400/35 bg-cyan-500/10 text-cyan-200",
+    pill: "border-cyan-400/30 bg-cyan-500/10 text-cyan-200",
+    iconPath: "M7 11V8a5 5 0 0 1 10 0v3m-9 0h8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Z",
+  },
+  app: {
+    tag: "第3層 · 内部",
+    topBar: "from-blue-400/80 via-cyan-400/50 to-transparent",
+    ring: "border-blue-400/35 bg-blue-500/10 text-blue-200",
+    pill: "border-blue-400/30 bg-blue-500/10 text-blue-200",
+    iconPath: "M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3Zm-2.5 9 1.8 1.8L15 10",
+  },
+  supply: {
+    tag: "第4層 · 土台",
+    topBar: "from-indigo-400/80 via-blue-400/50 to-transparent",
+    ring: "border-indigo-400/35 bg-indigo-500/10 text-indigo-200",
+    pill: "border-indigo-400/30 bg-indigo-500/10 text-indigo-200",
+    iconPath: "M4 7.5 12 4l8 3.5-8 3.5-8-3.5Zm0 4.5 8 3.5 8-3.5M4 16.5 12 20l8-3.5",
+  },
+};
+
 function ArchitecturePipeline({
   layers,
   stack,
@@ -68,12 +103,6 @@ function ArchitecturePipeline({
   layers: SecurityAnalyticsReport["architectureLayers"];
   stack: SecurityAnalyticsReport["stackInventory"];
 }) {
-  const accents = [
-    "from-cyan-400 to-sky-500",
-    "from-violet-400 to-fuchsia-500",
-    "from-rose-400 to-orange-400",
-    "from-emerald-400 to-teal-500",
-  ];
   return (
     <div className="space-y-4">
       <div className={`${glassPanel} px-5 py-4`}>
@@ -88,70 +117,101 @@ function ArchitecturePipeline({
           ))}
         </ul>
       </div>
-      <div className="relative grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
-        <div className="pointer-events-none absolute left-0 right-0 top-6 hidden h-px bg-gradient-to-r from-cyan-400/0 via-fuchsia-400/50 to-emerald-400/0 xl:block" />
-        {layers.map((layer, i) => (
-          <div key={layer.id} className={`${glassPanel} p-4`}>
-            <div className="flex items-center gap-3">
-              <span
-                className={`relative z-10 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${accents[i % accents.length]} font-mono text-lg font-bold text-slate-950 shadow-lg`}
+
+      {/* 多層防御パイプライン：大見出し（1〜4の多色バッジ）と明確に区別するため同系ブルー/シアン＋層ラベルで統一 */}
+      <div className="rounded-2xl border border-cyan-400/15 bg-slate-950/50 p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+          <span className="text-[11px] font-medium tracking-wide text-cyan-200/80">
+            防御レイヤーの流れ（外から内へ）
+          </span>
+          <span className="font-mono text-[10px] text-slate-400">
+            インターネット → 第1層 → 第2層 → 第3層 → 第4層
+          </span>
+        </div>
+        <div className="relative grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
+          <div className="pointer-events-none absolute left-6 right-6 top-8 hidden h-px bg-gradient-to-r from-sky-400/40 via-cyan-400/30 to-indigo-400/40 xl:block" />
+          {layers.map((layer, i) => {
+            const visual = LAYER_VISUALS[layer.id] ?? {
+              tag: `第${i + 1}層`,
+              topBar: "from-sky-400/70 to-transparent",
+              ring: "border-sky-400/30 bg-sky-500/10 text-sky-200",
+              pill: "border-sky-400/25 bg-sky-500/10 text-sky-200",
+              iconPath: "M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3Z",
+            };
+            return (
+              <div
+                key={layer.id}
+                className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-slate-900/90 to-slate-950/95 p-4 shadow-[0_12px_36px_-18px_rgba(0,0,0,0.85)]"
               >
-                {i + 1}
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-white">
-                  {layer.title.replace(/^[①②③④]\s*/, "")}
-                </p>
-                <p className="text-[11px] text-slate-400">{layer.role}</p>
-              </div>
-            </div>
-            <ul className="mt-3 space-y-1.5">
-              {layer.defenses.map((d) => (
-                <li key={d} className="flex gap-2 text-xs text-slate-300">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]" />
-                  {d}
-                </li>
-              ))}
-            </ul>
-            {(layer.components?.length ?? 0) > 0 && (
-              <div className="mt-3 border-t border-white/10 pt-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                  部品
-                </p>
-                <ul className="mt-1.5 space-y-2">
-                  {layer.components.map((c) => (
-                    <li key={`${layer.id}-${c.name}`} className="text-xs">
-                      <div className="flex flex-wrap items-baseline gap-1.5">
-                        <span
-                          className={
-                            c.inUse ? "font-medium text-white" : "font-medium text-slate-400"
-                          }
-                        >
-                          {c.name}
-                        </span>
-                        {c.version && (
-                          <span className="font-mono text-[10px] text-cyan-200/80">
-                            v{c.version}
-                          </span>
-                        )}
-                        <span
-                          className={`rounded px-1.5 py-0.5 text-[9px] ${
-                            c.inUse
-                              ? "bg-emerald-500/15 text-emerald-100"
-                              : "bg-amber-500/10 text-amber-100/80"
-                          }`}
-                        >
-                          {c.inUse ? c.kindLabel : `${c.kindLabel}・枠組みではない`}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 text-[11px] text-slate-400">{c.role}</p>
+                <span className={`absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r ${visual.topBar}`} />
+                <div className="flex items-start justify-between gap-2">
+                  <span
+                    className={`relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${visual.ring}`}
+                    aria-hidden="true"
+                  >
+                    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                      <path d={visual.iconPath} />
+                    </svg>
+                  </span>
+                  <span className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-medium ${visual.pill}`}>
+                    {visual.tag}
+                  </span>
+                </div>
+                <div className="mt-3">
+                  <p className="text-sm font-semibold text-white">
+                    {layer.title.replace(/^(?:[①②③④]|第\d層)\s*/, "")}
+                  </p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">{layer.role}</p>
+                </div>
+                <ul className="mt-3 space-y-1.5 border-t border-white/[0.07] pt-3">
+                  {layer.defenses.map((d) => (
+                    <li key={d} className="flex gap-2 text-xs leading-relaxed text-slate-300">
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400/80 shadow-[0_0_6px_rgba(34,211,238,0.55)]" />
+                      {d}
                     </li>
                   ))}
                 </ul>
+                {(layer.components?.length ?? 0) > 0 && (
+                  <div className="mt-3 border-t border-white/10 pt-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      部品
+                    </p>
+                    <ul className="mt-1.5 space-y-2">
+                      {layer.components.map((c) => (
+                        <li key={`${layer.id}-${c.name}`} className="text-xs">
+                          <div className="flex flex-wrap items-baseline gap-1.5">
+                            <span
+                              className={
+                                c.inUse ? "font-medium text-white" : "font-medium text-slate-400"
+                              }
+                            >
+                              {c.name}
+                            </span>
+                            {c.version && (
+                              <span className="font-mono text-[10px] text-cyan-200/80">
+                                v{c.version}
+                              </span>
+                            )}
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[9px] ${
+                                c.inUse
+                                  ? "bg-emerald-500/15 text-emerald-100"
+                                  : "bg-amber-500/10 text-amber-100/80"
+                              }`}
+                            >
+                              {c.inUse ? c.kindLabel : `${c.kindLabel}・枠組みではない`}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-[11px] text-slate-400">{c.role}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        ))}
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -502,6 +562,7 @@ const TYPE_ACCENT: Record<string, string> = {
   automation_auth_denied: "from-fuchsia-500 to-pink-500",
   rate_limited: "from-amber-400 to-orange-500",
   invalid_request: "from-sky-400 to-cyan-500",
+  attack_signature: "from-orange-500 to-rose-500",
   auto_blocked: "from-rose-500 to-red-600",
 };
 
@@ -662,6 +723,8 @@ export default function SecurityDefensePanels({ report }: { report: SecurityAnal
           <DecisionStrip report={report} />
         </div>
       </div>
+
+      <SecurityIncidentPanel />
 
       <SecurityStatusChatPanel month={report.month} />
 

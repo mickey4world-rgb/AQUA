@@ -4,6 +4,13 @@ import {
   getEmailFromPrincipal,
   parseClientPrincipal,
 } from "@/lib/client-principal";
+import { inspectRequest } from "@/lib/security-waf";
+import {
+  isWafExemptRequest,
+  WAF_BLOCK_PATH,
+  WAF_ORIGINAL_METHOD_HEADER,
+  WAF_ORIGINAL_URL_HEADER,
+} from "@/lib/waf-exempt";
 
 const PROTECTED_PREFIXES = [
   "/stocks",
@@ -24,7 +31,28 @@ function isProtectedPath(pathname: string): boolean {
   );
 }
 
+/** 手口（攻撃パターン）を検知したら、記録・インシデント化を担う Node ルートへ回して 403 にする */
+function rewriteIfAttack(request: NextRequest): NextResponse | null {
+  if (request.nextUrl.pathname === WAF_BLOCK_PATH) return null;
+  if (isWafExemptRequest(request.headers)) return null;
+  const hit = inspectRequest({
+    method: request.method,
+    pathname: request.nextUrl.pathname,
+    search: request.nextUrl.search,
+    userAgent: request.headers.get("user-agent"),
+    host: request.headers.get("x-forwarded-host") ?? request.nextUrl.host,
+  });
+  if (!hit) return null;
+  const headers = new Headers(request.headers);
+  headers.set(WAF_ORIGINAL_URL_HEADER, `${request.nextUrl.pathname}${request.nextUrl.search}`);
+  headers.set(WAF_ORIGINAL_METHOD_HEADER, request.method);
+  return NextResponse.rewrite(new URL(WAF_BLOCK_PATH, request.url), { request: { headers } });
+}
+
 export function middleware(request: NextRequest) {
+  const attack = rewriteIfAttack(request);
+  if (attack) return applySecurityHeaders(attack, true);
+
   if (!isProtectedPath(request.nextUrl.pathname)) {
     return applySecurityHeaders(NextResponse.next());
   }
@@ -86,23 +114,8 @@ function applySecurityHeaders(
 }
 
 export const config = {
+  // 手口遮断のため API・存在しないパス（/.env や /wp-login.php の探索）も通す。静的アセットだけ除外
   matcher: [
-    "/",
-    "/sample",
-    "/tdr-preview",
-    "/theme-parks-preview",
-    "/works-preview",
-    "/neo-preview",
-    "/stocks/:path*",
-    "/disney/:path*",
-    "/theme-parks",
-    "/theme-parks/:path*",
-    "/costs/:path*",
-    "/council/:path*",
-    "/soluna/:path*",
-    "/docs/:path*",
-    "/works/:path*",
-    "/space/:path*",
-    "/settings",
+    "/((?!_next/static|_next/image|favicon\\.ico|.*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|css|js|mjs|woff2?|ttf|otf|map|glb|gltf|mp3|mp4|webm|wasm)$).*)",
   ],
 };

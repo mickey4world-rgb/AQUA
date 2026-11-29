@@ -53,6 +53,10 @@ function buildEvent(
     reason: input.reason.slice(0, 240),
     mitigation: input.mitigation.slice(0, 240),
     createdAt: now.toISOString(),
+    ...(input.technique ? { technique: input.technique.slice(0, 40) } : {}),
+    ...(input.evidence ? { evidence: input.evidence.slice(0, 160) } : {}),
+    ...(input.network ? { network: input.network.slice(0, 120) } : {}),
+    ...(input.incidentId ? { incidentId: input.incidentId.slice(0, 80) } : {}),
   };
 }
 
@@ -64,10 +68,38 @@ async function writeEvent(event: SecurityEvent): Promise<void> {
   }
 }
 
+export type RecordSecurityEventResult = {
+  autoBlockedHours: number | null;
+  country: string | null;
+};
+
+const RECORD_TIMEOUT_MS = 6_000;
+
+/**
+ * 遮断の記録。Cosmos 障害時に SDK の再試行で応答（401/403/429）を数分止めないよう上限時間で打ち切る。
+ */
 export async function recordSecurityEvent(
   input: RecordSecurityEventInput,
-): Promise<void> {
-  if (!isCosmosConfigured()) return;
+): Promise<RecordSecurityEventResult> {
+  const skipped: RecordSecurityEventResult = { autoBlockedHours: null, country: null };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<RecordSecurityEventResult>((resolve) => {
+    timer = setTimeout(() => {
+      console.warn("[security-event] record exceeded budget", input.eventType);
+      resolve(skipped);
+    }, RECORD_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([recordSecurityEventInner(input), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function recordSecurityEventInner(
+  input: RecordSecurityEventInput,
+): Promise<RecordSecurityEventResult> {
+  if (!isCosmosConfigured()) return { autoBlockedHours: null, country: null };
 
   // SWA は国ヘッダーを付けないため、同梱の IP→国 表で引く（IP 自体は保存しない）
   const country = extractGeoFromHeaders(input.request.headers).country
@@ -98,15 +130,18 @@ export async function recordSecurityEvent(
             attackLabel: decision.repeat ? "繰り返し攻撃（再発）" : "繰り返し攻撃",
             reason: `10分間の防御スコア ${Math.round(decision.score)} が閾値を超過（直前: ${event.attackLabel}）`,
             mitigation: `送信元を全APIで${hours}時間自動ブロック`,
+            incidentId: input.incidentId,
           },
           new Date(),
           country,
         ),
       );
+      return { autoBlockedHours: hours, country: event.country };
     }
   } catch (error) {
     console.warn("[security-event] autoblock failed", error instanceof Error ? error.message : error);
   }
+  return { autoBlockedHours: null, country: event.country };
 }
 
 /** 月をまたぐ直近期間（AI 診断用）。読み取り失敗は 0 件と区別するため throw する */

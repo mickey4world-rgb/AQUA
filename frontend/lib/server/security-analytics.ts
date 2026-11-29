@@ -27,6 +27,7 @@ const EVENT_LABELS: Record<SecurityEventType, string> = {
   automation_auth_denied: "自動タスク認証で遮断",
   rate_limited: "レート制限で遮断",
   invalid_request: "不正入力を遮断",
+  attack_signature: "攻撃の手口を検知して遮断",
   auto_blocked: "繰り返し攻撃を自動ブロック",
 };
 
