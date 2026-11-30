@@ -381,59 +381,50 @@ function WorldIssuesPanel({ report }: { report: SecurityAnalyticsReport }) {
         </div>
       </div>
 
-      {buzzIssues.length > 0 && (
-        <div className="mt-5 rounded-2xl border border-rose-400/25 bg-rose-500/5 p-4">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <p className="text-sm font-semibold text-rose-50">今、世界で騒がれている危険</p>
-              <p className="mt-0.5 text-[11px] text-rose-100/70">
-                クリックで公式ページ（CISA / NVD / Advisory など）が開きます。非該当でも中身を読めます。
-              </p>
-            </div>
-            <p className="font-mono text-xs text-rose-100/80">{buzzIssues.length} 件</p>
+      <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="text-sm font-semibold text-white">今、世界で騒がれている危険・環境への該当一覧</p>
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              クリックで公式ページ（CISA / NVD / Advisory など）が開きます。非該当でも中身を読めます。
+            </p>
           </div>
-          <div className="mt-3 grid max-h-[22rem] gap-3 overflow-auto pr-1 md:grid-cols-2">
-            {buzzIssues.slice(0, 8).map((issue) => (
+          <p className="font-mono text-xs text-slate-400">
+            表示 {Math.min(visible.length, 60)} / {visible.length} 件
+          </p>
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setFilter(t.key)}
+              className={`rounded-full px-3 py-1 text-xs transition ${
+                filter === t.key
+                  ? "bg-gradient-to-r from-rose-500 to-fuchsia-500 text-white shadow-lg shadow-rose-500/20"
+                  : "border border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/[0.08]"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {visible.length === 0 ? (
+          <p className="mt-4 text-sm text-slate-500">この区分の項目はありません。</p>
+        ) : (
+          <div className="mt-3 grid max-h-[32rem] gap-3 overflow-y-auto pr-1 md:grid-cols-2">
+            {visible.slice(0, 60).map((issue) => (
               <WorldIssueCard
-                key={`buzz-${issue.origin ?? "x"}-${issue.id}`}
+                key={`${issue.origin ?? "x"}-${issue.id}`}
                 issue={issue}
-                emphasize
+                emphasize={isWorldBuzzIssue(issue)}
               />
             ))}
           </div>
-        </div>
-      )}
-
-      <div className="mt-5 flex flex-wrap gap-1.5">
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => setFilter(t.key)}
-            className={`rounded-full px-3 py-1 text-xs transition ${
-              filter === t.key
-                ? "bg-gradient-to-r from-rose-500 to-fuchsia-500 text-white shadow-lg shadow-rose-500/20"
-                : "border border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/[0.08]"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+        )}
       </div>
-
-      {visible.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-500">この区分の項目はありません。</p>
-      ) : (
-        <div className="mt-4 grid max-h-[32rem] gap-3 overflow-auto pr-1 md:grid-cols-2">
-          {visible.slice(0, 60).map((issue) => (
-            <WorldIssueCard
-              key={`${issue.origin ?? "x"}-${issue.id}`}
-              issue={issue}
-              emphasize={isWorldBuzzIssue(issue)}
-            />
-          ))}
-        </div>
-      )}
     </div>
   );
 }

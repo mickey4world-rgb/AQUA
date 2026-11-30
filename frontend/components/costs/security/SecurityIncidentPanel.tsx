@@ -241,11 +241,19 @@ export default function SecurityIncidentPanel() {
         <p className="mt-4 text-xs text-slate-500">直近7日、手口で遮断した攻撃はありません。</p>
       )}
       {incidents.length > 0 && (
-        <ul className="mt-4 space-y-2">
-          {incidents.slice(0, 30).map((incident) => (
-            <IncidentCard key={incident.id} incident={incident} />
-          ))}
-        </ul>
+        <div className="mt-4">
+          <div className="mb-2 flex items-center justify-between text-[11px] text-slate-400">
+            <span>検知したインシデント一覧（新しい順）</span>
+            <span className="font-mono">
+              {incidents.length > 30 ? `最新 30 / ${incidents.length} 件` : `${incidents.length} 件`}
+            </span>
+          </div>
+          <ul className="max-h-[30rem] space-y-2 overflow-y-auto pr-1">
+            {incidents.slice(0, 30).map((incident) => (
+              <IncidentCard key={incident.id} incident={incident} />
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );

