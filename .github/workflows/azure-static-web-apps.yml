@@ -129,7 +129,15 @@ jobs:
           subject=$(git log -1 --format=%s)
           echo "head: $author / $subject"
           # 自動マージした依存更新だけを戻す。人のコミットは戻さず失敗通知に任せる
-          if [ "$author" != "dependabot[bot]" ]; then
+          # Dependabot（dependabot[bot]）と security-autofix（github-actions[bot] + fix(security): autofix）を対象にする
+          case "$author" in
+            "dependabot[bot]") auto=1 ;;
+            "github-actions[bot]")
+              echo "$subject" | grep -q "fix(security): autofix" && auto=1 || auto=0
+              ;;
+            *) auto=0 ;;
+          esac
+          if [ "$auto" != "1" ]; then
             echo "not an automated update; leaving rollback to a human"
             exit 0
           fi
