@@ -1,10 +1,10 @@
 {
   "source": "DB-IP IP to Country Lite",
   "license": "CC BY 4.0 (https://db-ip.com)",
-  "edition": "2026-11",
-  "builtAt": "2026-11-21T09:57:29.615Z",
+  "edition": "2026-12",
+  "builtAt": "2026-12-04T09:24:01.339Z",
   "countries": 251,
-  "v4Ranges": 362998,
-  "v6Ranges": 369490,
-  "bytes": 5140918
+  "v4Ranges": 366769,
+  "v6Ranges": 344160,
+  "bytes": 4931803
 }
