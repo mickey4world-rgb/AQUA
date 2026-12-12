@@ -52,20 +52,11 @@ if ($existing) {
     -OutFile $installer -UseBasicParsing
   Log ("installer bytes=" + (Get-Item $installer).Length)
 
-  # Try common silent switches (vendor installer may ignore and need GUI)
-  foreach ($args in @("/S", "/silent", "/quiet", "/VERYSILENT /NORESTART")) {
-    Log ("try silent: " + $args)
-    $p = Start-Process -FilePath $installer -ArgumentList $args -Wait -PassThru
-    Log ("exit=" + $p.ExitCode)
-    Start-Sleep 3
-    $check = Get-ChildItem -Path "$env:ProgramFiles","${env:ProgramFiles(x86)}","$env:LOCALAPPDATA" `
-      -Filter "kabuStation.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($check) {
-      Log ("INSTALLED_SILENT " + $check.FullName)
-      $existing = @($check.FullName)
-      break
-    }
-  }
+  # Vendor installer usually needs an interactive desktop (session 0 silent often hangs).
+  # Quick non-blocking probe only; do not Wait forever.
+  Log "==> Skip long silent install (use Desktop GUI installer)"
+  Get-Process -Name "kabuStation_Installer","setup","*_Installer*" -ErrorAction SilentlyContinue |
+    ForEach-Object { Log ("KILL hung " + $_.Name + " " + $_.Id); Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
 }
 
 $desktop = "C:\Users\$TargetUser\Desktop"

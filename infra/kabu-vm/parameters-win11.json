@@ -4,7 +4,7 @@
   "parameters": {
     "vmName": { "value": "vm-kabu-aqua-w11" },
     "adminUsername": { "value": "aquaadmin" },
-    "vmSize": { "value": "Standard_B2s" },
+    "vmSize": { "value": "Standard_B4ms" },
     "location": { "value": "japaneast" },
     "rdpAllowedCidr": { "value": "" },
     "autoShutdownTime": { "value": "1600" },
