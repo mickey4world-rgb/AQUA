@@ -82,9 +82,11 @@ function Reg-Task {
   $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
     -StartWhenAvailable -MultipleInstances Parallel `
     -ExecutionTimeLimit (New-TimeSpan -Minutes $TimeLimitMinutes)
+  # Interactive logon must not leave visible cmd windows (OTP wait-ready can run for minutes).
+  try { $settings.Hidden = $true } catch { }
   Register-ScheduledTask -TaskName $Name -Action $action -Trigger $triggers `
     -Principal $principal -Settings $settings -Force | Out-Null
-  Write-Host ("TASK_OK " + $Name)
+  Write-Host ("TASK_OK " + $Name + " hidden=true")
 }
 
 # SYSTEM + RemoteDisconnect: X close must not depend on Interactive tasks inside a frozen Disc session.
@@ -141,7 +143,7 @@ function Reg-SystemConsoleKeepalive {
     </IdleSettings>
     <AllowStartOnDemand>true</AllowStartOnDemand>
     <Enabled>true</Enabled>
-    <Hidden>false</Hidden>
+    <Hidden>true</Hidden>
     <RunOnlyIfIdle>false</RunOnlyIfIdle>
     <WakeToRun>false</WakeToRun>
     <ExecutionTimeLimit>PT2M</ExecutionTimeLimit>
@@ -156,7 +158,7 @@ function Reg-SystemConsoleKeepalive {
 </Task>
 "@
   Register-ScheduledTask -TaskName $Name -Xml $xml -Force | Out-Null
-  Write-Host ("TASK_OK_SYSTEM " + $Name + " RemoteDisconnect+PT1M")
+  Write-Host ("TASK_OK_SYSTEM " + $Name + " RemoteDisconnect+PT1M hidden=true")
 }
 
 # SYSTEM market-tick: does not depend on Interactive session after 04 Disconnect / RDP X.
@@ -230,7 +232,7 @@ $extraTriggers
     </IdleSettings>
     <AllowStartOnDemand>true</AllowStartOnDemand>
     <Enabled>true</Enabled>
-    <Hidden>false</Hidden>
+    <Hidden>true</Hidden>
     <RunOnlyIfIdle>false</RunOnlyIfIdle>
     <WakeToRun>false</WakeToRun>
     <ExecutionTimeLimit>PT15M</ExecutionTimeLimit>
@@ -245,7 +247,7 @@ $extraTriggers
 </Task>
 "@
   Register-ScheduledTask -TaskName $Name -Xml $xml -Force | Out-Null
-  Write-Host ("TASK_OK_SYSTEM " + $Name + " PT${EveryMin}M@$StartAt+$Duration")
+  Write-Host ("TASK_OK_SYSTEM " + $Name + " PT${EveryMin}M@$StartAt+$Duration hidden=true")
 }
 
 

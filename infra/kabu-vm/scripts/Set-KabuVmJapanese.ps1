@@ -21,8 +21,10 @@ $ErrorActionPreference = "Stop"
 Write-Host "==> Install language pack ja-JP (may take several minutes)"
 Install-Language -Language ja-JP
 
-Write-Host "==> User language list + display"
+Write-Host "==> User language list + display override (current user)"
 Set-WinUserLanguageList -LanguageList ja-JP, en-US -Force
+try { Set-WinUILanguageOverride -Language ja-JP } catch { Write-Host ("UI override warn: " + $_.Exception.Message) }
+try { Set-Culture -CultureInfo ja-JP } catch { Write-Host ("Set-Culture warn: " + $_.Exception.Message) }
 
 Write-Host "==> Region Japan / Tokyo TZ / system locale"
 Set-WinHomeLocation -GeoId 0x7A
@@ -31,8 +33,11 @@ Set-WinSystemLocale -SystemLocale ja-JP
 Copy-UserInternationalSettingsToSystem -WelcomeScreen $true -NewUser $true
 
 Write-Host "JAPANESE_LANG_OK"
+Write-Host ("culture=" + (Get-Culture).Name + " sysLocale=" + (Get-WinSystemLocale).Name)
+try { Write-Host ("uiOverride=" + (Get-WinUILanguageOverride)) } catch {}
 Write-Host "Manual: Settings > Time & language > Language > Japanese > Options > Hardware keyboard = Japanese 106/109"
 Write-Host "Then: Settings > Accounts > Sign-in options > Windows Hello PIN (required for kabu passkey)"
+Write-Host "NOTE: Display language applies after sign-out/sign-in (or reboot). If this ran as SYSTEM, also run once as aquaadmin."
 
 if (-not $SkipRestartPrompt) {
   Write-Host "Reboot recommended now: Restart-Computer"
