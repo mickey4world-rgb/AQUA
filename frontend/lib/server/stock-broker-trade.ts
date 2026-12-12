@@ -43,10 +43,15 @@ import {
   clearStockTradingHalt,
   getStockTradeLessonBias,
 } from "@/lib/server/stock-trade-lessons";
-import { decideStockSellIntent } from "@/lib/stock-sell-policy";
+import {
+  decideStockSellIntent,
+  latestStockBuy,
+} from "@/lib/stock-sell-policy";
 import {
   evaluateMonthlyHarvestStatus,
   isMonthlyHarvestCandidate,
+  isMonthlyRotationCandidate,
+  isMonthlySwingCandidate,
 } from "@/lib/stock-monthly-harvest";
 import { getLatestDailyHarvestSlate } from "@/lib/server/stock-daily-harvest-slate";
 import { formatSellRealizedForecast } from "@/lib/stock-realized-pnl";
@@ -197,7 +202,7 @@ export async function buildStockBrokerTradeIntents(
   const avoidChaseBuys = Boolean(lessonBias?.avoidChaseBuys);
   const monthlyHarvest = evaluateMonthlyHarvestStatus({ orders: recentOrders });
   const holdingHarvest = snapshot.holdings.some(
-    (h) => h.qty >= STOCK_LOT_SIZE && isMonthlyHarvestCandidate(h.price),
+    (h) => h.qty >= STOCK_LOT_SIZE && isMonthlyRotationCandidate(h.price),
   );
 
   const newsDigest = await getLatestWorksNewsDigest().catch(() => null);
@@ -268,18 +273,29 @@ export async function buildStockBrokerTradeIntents(
     analyzed.push({ watch, advice, symbol, holding, price });
   }
 
-  // 月次エンジン未保有／売り益未達 → 当日の少額売買枠を最優先、次に単元適格
+  // 月次エンジン未保有／売り益未達 → 枠銘柄優先。売りは見込み利幅が大きい順
   if (monthlyHarvest.needed) {
     analyzed.sort((a, b) => {
-      const as = harvestSlateCodes.has(a.symbol) ? 2 : isMonthlyHarvestCandidate(a.price) ? 1 : 0;
-      const bs = harvestSlateCodes.has(b.symbol) ? 2 : isMonthlyHarvestCandidate(b.price) ? 1 : 0;
-      if (bs !== as) return bs - as;
-      if (!holdingHarvest) {
-        const ah = isMonthlyHarvestCandidate(a.price) ? 1 : 0;
-        const bh = isMonthlyHarvestCandidate(b.price) ? 1 : 0;
-        return bh - ah;
-      }
-      return 0;
+      const band = (row: Analyzed) =>
+        harvestSlateCodes.has(row.symbol)
+          ? 3
+          : isMonthlyHarvestCandidate(row.price)
+            ? 2
+            : isMonthlySwingCandidate(row.price)
+              ? 1
+              : 0;
+      const bd = band(b) - band(a);
+      if (bd !== 0) return bd;
+      const pnl = (row: Analyzed) => {
+        const cost =
+          row.holding?.averagePrice && row.holding.averagePrice > 0
+            ? row.holding.averagePrice
+            : 0;
+        const mark = row.price;
+        if (!(cost > 0) || !(mark > 0)) return 0;
+        return (mark - cost) * Math.min(row.holding?.qty ?? 0, STOCK_LOT_SIZE);
+      };
+      return pnl(b) - pnl(a);
     });
   }
 
@@ -551,7 +567,7 @@ export async function buildStockBrokerTradeIntents(
           needed: monthlyHarvest.needed,
           urgent: monthlyHarvest.urgent,
           isCandidate:
-            isMonthlyHarvestCandidate(markPx) || harvestSlateCodes.has(symbol),
+            isMonthlyRotationCandidate(markPx) || harvestSlateCodes.has(symbol),
         },
       });
       if (sellDecision) {
@@ -563,11 +579,14 @@ export async function buildStockBrokerTradeIntents(
         if (qty >= STOCK_LOT_SIZE) {
           const ruleIds = [...sellDecision.ruleIds];
           if (advice.macdCross === "dead") ruleIds.push(28);
+          if (isMonthlySwingCandidate(markPx)) ruleIds.push(52);
           const expectedRealizedPnlYen = Math.round((markPx - buyPx) * qty);
+          const lastBuy = latestStockBuy(recentOrders, symbol);
           const forecast = formatSellRealizedForecast({
             costPriceYen: buyPx,
             markPriceYen: markPx,
             qty,
+            lastBuyPriceYen: lastBuy?.priceYen ?? null,
           });
           intents.push({
             id: intentIdFor(userId, symbol, "sell", day),

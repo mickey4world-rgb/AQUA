@@ -100,7 +100,7 @@ import {
   assert.equal(plan.codes.length, 10);
   assert.ok(plan.codes.includes("C"), "保有は必ず残る");
   assert.ok(plan.added.length <= 4, `入替上限: added=${plan.added.length}`);
-  assert.ok(plan.summary.includes("少額売買枠"));
+  assert.ok(plan.summary.includes("少額・利益幅枠") || plan.summary.includes("少額"));
 }
 
 {

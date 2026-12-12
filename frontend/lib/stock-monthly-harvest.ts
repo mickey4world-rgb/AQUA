@@ -22,8 +22,19 @@ const DEFAULT_MIN_TAKE_PROFIT_RATE = 0.005;
 /** 1% 動いたときの単元利益の下限（円）— これ未満は「少額利確」向きでない */
 export const STOCK_MONTHLY_HARVEST_MIN_YEN_AT_1PCT = 400;
 
-/** 1% 動いたときの単元利益の上限（円）— 厚すぎると回転しにくい */
-export const STOCK_MONTHLY_HARVEST_MAX_YEN_AT_1PCT = 25_000;
+/**
+ * 1% 動いたときの単元利益の上限（円）— 少額回転枠。
+ * 100株建玉では概ね株価≈この円。〜1,500円前後までの回転向き。
+ */
+export const STOCK_MONTHLY_HARVEST_MAX_YEN_AT_1PCT = 1_500;
+
+/**
+ * 利益幅枠: 少額枠より厚く、かつ単元が買える範囲。
+ * 例: 2,000〜5,000円株は1%で2,000〜5,000円利が狙える。少額枠と併用する。
+ */
+export const STOCK_MONTHLY_SWING_MIN_YEN_AT_1PCT =
+  STOCK_MONTHLY_HARVEST_MAX_YEN_AT_1PCT + 1;
+export const STOCK_MONTHLY_SWING_MAX_YEN_AT_1PCT = 25_000;
 
 /** 月末何日前から「未達ならプラス圏を広く刈る」 */
 export const STOCK_MONTHLY_HARVEST_URGENT_DAYS_LEFT = 5;
@@ -92,6 +103,21 @@ export function isMonthlyHarvestCandidate(price: number): boolean {
     yen >= STOCK_MONTHLY_HARVEST_MIN_YEN_AT_1PCT &&
     yen <= STOCK_MONTHLY_HARVEST_MAX_YEN_AT_1PCT
   );
+}
+
+/** もう少し利益幅がある銘柄（少額枠と組み合わせる） */
+export function isMonthlySwingCandidate(price: number): boolean {
+  if (!isJpLotAffordable(price)) return false;
+  const yen = yenAtOnePercentMove(price);
+  return (
+    yen >= STOCK_MONTHLY_SWING_MIN_YEN_AT_1PCT &&
+    yen <= STOCK_MONTHLY_SWING_MAX_YEN_AT_1PCT
+  );
+}
+
+/** 月次の回転対象（少額枠＋利益幅枠） */
+export function isMonthlyRotationCandidate(price: number): boolean {
+  return isMonthlyHarvestCandidate(price) || isMonthlySwingCandidate(price);
 }
 
 export function monthToDateSellProfitYen(
@@ -192,16 +218,38 @@ export function ensureMonthlyHarvestInActiveCodes(input: {
   targetActive: number;
   protectedCodes?: Set<string>;
 }): { codes: string[]; injectedCode: string | null } {
-  const has = input.desiredActiveCodes.some((code) => {
+  const hasHarvest = input.desiredActiveCodes.some((code) => {
     const row = input.candidates.find((c) => c.code === code);
     return row ? isMonthlyHarvestCandidate(row.price) : false;
   });
-  if (has) return { codes: [...input.desiredActiveCodes], injectedCode: null };
+  const hasSwing = input.desiredActiveCodes.some((code) => {
+    const row = input.candidates.find((c) => c.code === code);
+    return row ? isMonthlySwingCandidate(row.price) : false;
+  });
+  // 少額枠が無ければ最優先で注入。少額はあるが利益幅枠が無いときも1つ足す
+  const needInject = !hasHarvest || !hasSwing;
+  if (!needInject) return { codes: [...input.desiredActiveCodes], injectedCode: null };
 
-  const best = [...input.candidates]
-    .filter((c) => isMonthlyHarvestCandidate(c.price))
-    .sort((a, b) => b.score - a.score)[0];
-  if (!best) return { codes: [...input.desiredActiveCodes], injectedCode: null };
+  const pool = [...input.candidates]
+    .filter((c) =>
+      !hasHarvest
+        ? isMonthlyHarvestCandidate(c.price)
+        : isMonthlySwingCandidate(c.price),
+    )
+    .sort((a, b) => b.score - a.score);
+  const best = pool[0];
+  if (!best) {
+    // 少額枠すら無いときは利益幅枠でも可
+    const swingFallback = [...input.candidates]
+      .filter((c) => isMonthlyRotationCandidate(c.price))
+      .sort((a, b) => b.score - a.score)[0];
+    if (!swingFallback || hasHarvest) {
+      return { codes: [...input.desiredActiveCodes], injectedCode: null };
+    }
+    const codes = [...input.desiredActiveCodes];
+    if (!codes.includes(swingFallback.code)) codes.push(swingFallback.code);
+    return { codes, injectedCode: swingFallback.code };
+  }
 
   const codes = [...input.desiredActiveCodes];
   if (!codes.includes(best.code)) codes.push(best.code);

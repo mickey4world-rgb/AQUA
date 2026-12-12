@@ -51,6 +51,33 @@ export function earliestStockBuyAtMs(
   return min;
 }
 
+/**
+ * 直近の LIVE/dry-run 買い（単価付き）。
+ * 平均取得がプラスでも、直近ロットより安く「利確」しないための根拠。
+ */
+export function latestStockBuy(
+  orders: StockBrokerOrderRecord[],
+  symbol: string,
+): { atMs: number; priceYen: number } | null {
+  let best: { atMs: number; priceYen: number } | null = null;
+  for (const o of orders) {
+    if (o.side !== "buy") continue;
+    if (o.symbol !== symbol) continue;
+    if (o.status !== "submitted" && o.status !== "dry_run") continue;
+    if (!(typeof o.priceYen === "number" && o.priceYen > 0)) continue;
+    const t = Date.parse(o.createdAt);
+    if (!Number.isFinite(t)) continue;
+    if (!best || t > best.atMs) best = { atMs: t, priceYen: o.priceYen };
+  }
+  return best;
+}
+
+/**
+ * 直近買いからこの期間は、平均取得プラスだけでは利確しない
+ * （例: 平均520・直近買527・売524 の見かけ利確を禁止）。
+ */
+export const STOCK_RECENT_BUY_GUARD_MS = 14 * 24 * 60 * 60 * 1000;
+
 export function stockHoldMs(
   orders: StockBrokerOrderRecord[],
   symbol: string,
@@ -90,9 +117,15 @@ export function decideStockSellIntent(input: {
       : `保有${Math.floor(holdMs / (24 * 60 * 60 * 1000))}日`;
   const withinYear =
     holdMs == null || holdMs < STOCK_STOP_LOSS_MIN_HOLD_MS;
+  const lastBuy = latestStockBuy(input.orders, input.symbol);
+  const recentBuyUnderwater =
+    lastBuy != null &&
+    nowMs - lastBuy.atMs < STOCK_RECENT_BUY_GUARD_MS &&
+    px < lastBuy.priceYen * (1 + STOCK_MIN_TAKE_PROFIT_RATE);
 
   // --- 利確: 実質プラス圏のみ（微プラスの即売りで手数料負けしない）---
-  if (changeRate >= STOCK_MIN_TAKE_PROFIT_RATE) {
+  // 平均取得がプラスでも、直近14日以内の買いロットより安い売いは利確にしない
+  if (changeRate >= STOCK_MIN_TAKE_PROFIT_RATE && !recentBuyUnderwater) {
     const hitTarget =
       input.targetPrice > 0 && px >= input.targetPrice;
     const earlyTp =

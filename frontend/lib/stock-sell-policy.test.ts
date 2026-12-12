@@ -6,13 +6,18 @@ import assert from "node:assert/strict";
 import {
   decideStockSellIntent,
   earliestStockBuyAtMs,
+  latestStockBuy,
   STOCK_STOP_LOSS_MIN_HOLD_MS,
 } from "./stock-sell-policy";
 import type { StockBrokerOrderRecord } from "./types/stock-broker-trade";
 
-function buyOrder(symbol: string, createdAt: string): StockBrokerOrderRecord {
+function buyOrder(
+  symbol: string,
+  createdAt: string,
+  priceYen = 1000,
+): StockBrokerOrderRecord {
   return {
-    id: "b1",
+    id: `b-${symbol}-${createdAt}`,
     userId: "u",
     intentId: "i",
     side: "buy",
@@ -22,6 +27,7 @@ function buyOrder(symbol: string, createdAt: string): StockBrokerOrderRecord {
     status: "submitted",
     dryRun: false,
     reason: "t",
+    priceYen,
     createdAt,
   };
 }
@@ -124,6 +130,39 @@ const now = Date.parse("2026-10-20T06:00:00.000Z");
     nowMs: now,
   });
   assert.equal(d, null);
+}
+
+{
+  // 4689型: 平均取得520で+でも、直近買527より安い524は利確しない
+  const boughtAt = new Date(now - 24 * 60 * 60_000).toISOString();
+  const orders = [buyOrder("4689", boughtAt, 527)];
+  assert.equal(latestStockBuy(orders, "4689")?.priceYen, 527);
+  const blocked = decideStockSellIntent({
+    symbol: "4689",
+    buyPrice: 520,
+    currentPrice: 524,
+    adviceAction: "hold",
+    targetPrice: 0,
+    preferEarlierTakeProfit: false,
+    orders,
+    nowMs: now,
+    monthlyHarvest: { needed: true, urgent: true, isCandidate: true },
+  });
+  assert.equal(blocked, null, "avg green but below recent buy must NOT take-profit");
+
+  const ok = decideStockSellIntent({
+    symbol: "4689",
+    buyPrice: 520,
+    currentPrice: 535,
+    adviceAction: "hold",
+    targetPrice: 0,
+    preferEarlierTakeProfit: false,
+    orders,
+    nowMs: now,
+    monthlyHarvest: { needed: true, urgent: true, isCandidate: true },
+  });
+  assert.ok(ok);
+  assert.equal(ok!.kind, "take-profit");
 }
 
 console.log("stock-sell-policy.test.ts: ok");

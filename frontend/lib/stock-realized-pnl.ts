@@ -177,10 +177,19 @@ export function formatSellRealizedForecast(input: {
   costPriceYen: number;
   markPriceYen: number;
   qty: number;
+  /** 直近の買い単価（平均取得と違うとき明示） */
+  lastBuyPriceYen?: number | null;
 }): string {
   const pnl = Math.round(
     (input.markPriceYen - input.costPriceYen) * input.qty,
   );
   const sign = pnl > 0 ? "+" : "";
-  return `実現見込み${sign}${pnl}円(取得${input.costPriceYen}円→時価${input.markPriceYen}円)`;
+  const last = input.lastBuyPriceYen;
+  const lastNote =
+    typeof last === "number" &&
+    last > 0 &&
+    Math.abs(last - input.costPriceYen) >= 0.5
+      ? `・直近買${last}円`
+      : "";
+  return `実現見込み${sign}${pnl}円(平均取得${input.costPriceYen}円${lastNote}→時価${input.markPriceYen}円)`;
 }

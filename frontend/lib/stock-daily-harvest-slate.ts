@@ -9,6 +9,8 @@ import {
 } from "@/lib/stock-trade-constants";
 import {
   isMonthlyHarvestCandidate,
+  isMonthlyRotationCandidate,
+  isMonthlySwingCandidate,
   yenAtOnePercentMove,
 } from "@/lib/stock-monthly-harvest";
 import type { StockJpUniverseTier } from "@/lib/stock-jp-universe";
@@ -63,17 +65,23 @@ export function scoreDailyHarvestCandidate(
 ): DailyHarvestScore {
   const price = Number(input.price) || 0;
   const changePct = Number(input.changePct) || 0;
-  const eligible = isMonthlyHarvestCandidate(price);
+  const harvest = isMonthlyHarvestCandidate(price);
+  const swing = isMonthlySwingCandidate(price);
+  const eligible = isMonthlyRotationCandidate(price);
   const yenAt1pct = yenAtOnePercentMove(price);
   const reasons: string[] = [];
   let score = 0;
 
   if (!eligible) {
     score -= 200;
-    reasons.push("少額枠の単元条件外");
-  } else {
+    reasons.push("回転枠（少額・利益幅）の単元条件外");
+  } else if (harvest) {
     score += 40;
-    reasons.push(`1%動 約 ${yenAt1pct.toLocaleString("ja-JP")}円`);
+    reasons.push(`少額枠 · 1%動 約 ${yenAt1pct.toLocaleString("ja-JP")}円`);
+  } else if (swing) {
+    // 利益幅枠はやや控えめに加点（少額枠と混在させる）
+    score += 34;
+    reasons.push(`利益幅枠 · 1%動 約 ${yenAt1pct.toLocaleString("ja-JP")}円`);
   }
 
   const tierBonus = TIER_BONUS[input.tier] ?? 0;
@@ -197,7 +205,12 @@ export function planDailyHarvestSlate(input: {
   const added = next.filter((c) => !previousSet.has(c));
   const removed = input.previousCodes.filter((c) => !nextSet.has(c));
 
-  const summary = `少額売買枠 ${next.length}/${size}件 · 継続${kept.length} · 新規${added.length} · 除外${removed.length}（上限入替 ${maxReplacements}）`;
+  const harvestCount = next.filter((code) => {
+    const row = ranked.find((s) => s.code === code);
+    return row ? isMonthlyHarvestCandidate(row.price) : false;
+  }).length;
+  const swingCount = next.length - harvestCount;
+  const summary = `少額・利益幅枠 ${next.length}/${size}件（少額${harvestCount}・幅${swingCount}） · 継続${kept.length} · 新規${added.length} · 除外${removed.length}（上限入替 ${maxReplacements}）`;
 
   return {
     dayId: input.dayId,

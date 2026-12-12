@@ -6,6 +6,8 @@ import {
   ensureMonthlyHarvestInActiveCodes,
   evaluateMonthlyHarvestStatus,
   isMonthlyHarvestCandidate,
+  isMonthlyRotationCandidate,
+  isMonthlySwingCandidate,
   shouldMonthlyHarvestSell,
   yenAtOnePercentMove,
 } from "./stock-monthly-harvest";
@@ -20,6 +22,12 @@ import type { StockBrokerOrderRecord } from "./types/stock-broker-trade";
   assert.ok(yenAtOnePercentMove(1_000) === 1_000);
   // 単元不可の超高値
   assert.equal(isMonthlyHarvestCandidate(80_000), false);
+  // 利益幅枠（単元が買える〜2,000円台）。少額枠は〜1,500円まで
+  assert.equal(isMonthlyHarvestCandidate(900), true);
+  assert.equal(isMonthlySwingCandidate(900), false);
+  assert.equal(isMonthlySwingCandidate(2_000), true);
+  assert.equal(isMonthlyHarvestCandidate(2_000), false);
+  assert.equal(isMonthlyRotationCandidate(2_000), true);
 }
 
 {
