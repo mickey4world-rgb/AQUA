@@ -169,11 +169,16 @@ az deployment group create -g rg-personal-apps-prod `
 | 売買系 | probe / sync / dry-run または LIVE 準備 OK |
 | 切り戻し | 旧 VM Start で 1 営業日戻れる手順が書ける |
 
-### 5.5 次の一手（この文書の状態）
+### 5.5 試行結果（2026-12）と次の一手
+
+**試行済み**: Win11 Trusted Launch 兄弟 VM をデプロイし、日本語化・Tailscale・bridge・株ステーションまでセットアップ。  
+**未達**: RDP（Tailscale 含む）では **Windows Hello PIN が出ない** → パスキー楽化の主目的は取れず。  
+**判断**: 当面の本番は旧 **Server `vm-kabu-aqua`**。Win11 は知見＋スナップショット温存（詳細 `infra/kabu-vm/WIN11_LESSONS.md`）。
 
 - [x] バックアップ手順・スクリプト  
 - [x] Win11 Bicep（兄弟 VM）  
 - [x] 日本語化スクリプト  
-- [ ] Mickey: ライセンス確認 → `what-if` → `create`（明示承認後）  
-- [ ] 新 VM 上セットアップ 5.3  
-- [ ] Automation 切替 → 旧 VM は温存  
+- [x] Win11 試行セットアップ（Hello PIN は RDP 不可と判明）  
+- [x] Win11 OS スナップショット（例: `vm-kabu-aqua-w11-osdisk-snap-20261213-0203`）  
+- [ ] 必要ならスナップショットから再作成／案 B（スマホ QR パスキー）を本番で検証  
+- [ ] Automation は旧 `vm-kabu-aqua` のまま  
