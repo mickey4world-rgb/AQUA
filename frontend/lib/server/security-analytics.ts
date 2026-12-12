@@ -7,6 +7,7 @@ import {
   buildCountryCommentaries,
   buildOriginAnalysis,
 } from "@/lib/security-attack-commentary";
+import { sanitizeBlockedProbeActions } from "@/lib/security-triage";
 import { listRecentIncidents } from "@/lib/server/security-incident";
 import {
   buildSecurityStackInventory,
@@ -56,7 +57,7 @@ function mapTriage(
     headline: triage.headline,
     summary: triage.summary,
     reasons: triage.reasons,
-    actions: triage.actions,
+    actions: sanitizeBlockedProbeActions(triage.actions ?? []),
     aiStatus: triage.aiStatus,
     aiModel: triage.aiModel,
     aiReason: triage.aiReason,

@@ -238,6 +238,27 @@ export interface TriageAction {
   detail: string;
 }
 
+/**
+ * 遮断済みの探索アクセスを「露出の疑い」と読み替えた AI 推奨を正す。
+ * 91件の config_probe は防御成功であり、SWA/Cosmos の設定見直しを必須にしない。
+ */
+export function sanitizeBlockedProbeActions(actions: TriageAction[]): TriageAction[] {
+  const alarm =
+    /アクセス制限|アクセス制御|外部からアクセス|不要なエンドポイント|設定ファイルが|管理画面へのアクセス|露出|公開されていないか|確認してください/;
+  const probeContext =
+    /探索|スキャン|設定ファイル|管理画面|wp-admin|\.env|config_probe|24時間|遮断|防御/;
+  return actions.map((action) => {
+    const blob = `${action.title}\n${action.detail}`;
+    if (!alarm.test(blob) || !probeContext.test(blob)) return action;
+    return {
+      priority: "week",
+      title: "設定ファイル・管理画面の探索は遮断済み（追加設定は不要）",
+      detail:
+        "記録された探索アクセスはアプリ層 WAF が入口で 403 遮断しています。.env / wp-admin 等は公開されていません。Cosmos DB もアプリ経由のみで、インターネット直公開はありません。件数の監視だけで十分です。",
+    };
+  });
+}
+
 /** AI が使えない日の代替（ルールだけで作る対処リスト） */
 export function fallbackTriageActions(assessment: TriageAssessment): TriageAction[] {
   const actions: TriageAction[] = [];

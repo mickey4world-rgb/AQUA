@@ -18,6 +18,7 @@ import {
   TRIAGE_LEVEL_LABEL,
   assessSecurityFindings,
   fallbackTriageActions,
+  sanitizeBlockedProbeActions,
   normalizeSeverity,
   renderTriageMarkdown,
   type TriageAction,
@@ -295,6 +296,9 @@ async function summarizeWithAi(input: {
     "あなたは個人開発 Web サービス（Next.js on Azure Static Web Apps、Cosmos DB）のセキュリティ担当です。",
     "与えられた診断データだけを根拠に、日本語で簡潔に状況と対処を書いてください。データにない脆弱性や事実を作らないこと。",
     "警戒レベルはルールで確定済みなので変更しないこと。",
+    "securityEvents24h の件数はアプリ層 WAF が入口で遮断した防御実績です。設定ファイル・管理画面・wp-admin・.env などの探索が多いことは「露出している証拠」ではなく「遮断に成功した証拠」です。",
+    "遮断済みの探索だけを根拠に「Static Web Apps や Cosmos DB のアクセス制御を確認してください」「エンドポイントが外部から見えないか確認」など、未防御を暗示する推奨は書いてはいけません。必要なら「遮断済み・監視継続で十分」と書くこと。",
+    "Cosmos DB はインターネットに直公開していない前提です。データに「Cosmos が公開されている」事実が無い限り言及しないこと。",
     '出力は JSON のみ: {"headline": "40字以内", "summary": "300字以内", "actions": [{"priority": "now|today|week", "title": "...", "detail": "..."}]}',
     "修正版がない（fixAvailable=false）項目には、更新ではなく回避策（機能の無効化・入力制限・WAF ルール等）を提案すること。",
   ].join("\n");
@@ -456,7 +460,9 @@ export async function runSecurityTriage(body: SecurityTriageRequest): Promise<Se
   });
   const headline = ai.ok ? ai.value.headline : `${TRIAGE_LEVEL_LABEL[assessment.level]}: ${assessment.reasons[0]}`;
   const summary = ai.ok ? ai.value.summary : assessment.reasons.join(" / ");
-  const actions = ai.ok && ai.value.actions.length > 0 ? ai.value.actions : fallbackTriageActions(assessment);
+  const actions = sanitizeBlockedProbeActions(
+    ai.ok && ai.value.actions.length > 0 ? ai.value.actions : fallbackTriageActions(assessment),
+  );
   const dateJst = jstDateString(now);
 
   const worldCtx = defaultWorldIssueContext({

@@ -22,6 +22,7 @@ import {
   assessSecurityFindings,
   dedupeFindings,
   fallbackTriageActions,
+  sanitizeBlockedProbeActions,
   normalizeSeverity,
   type TriageCollection,
   type TriageFinding,
@@ -129,6 +130,19 @@ assert.equal(assessSecurityFindings({ ...base, findings: [overdueHigh] }).level,
   const a = assessSecurityFindings({ ...base, findings: [noFix] });
   assert.equal(a.level, "warn");
   assert.match(fallbackTriageActions(a)[0].title, /回避策/);
+}
+{
+  const fixed = sanitizeBlockedProbeActions([
+    {
+      priority: "today",
+      title: "設定ファイルおよび管理画面へのアクセス制限確認",
+      detail:
+        "24時間以内に91件の探索アクセスが記録されているため、Static Web Apps や Cosmos DB の不要なエンドポイント、設定ファイルが外部からアクセスできない状態かアクセス制御設定を確認してください。",
+    },
+  ]);
+  assert.match(fixed[0]!.title, /遮断済み/);
+  assert.match(fixed[0]!.detail, /403|遮断/);
+  assert.equal(fixed[0]!.priority, "week");
 }
 // 秘密情報の検出は即 critical
 assert.equal(
