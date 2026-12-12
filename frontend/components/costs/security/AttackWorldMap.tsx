@@ -22,10 +22,26 @@ const CENTROID: Record<string, [number, number]> = {
   PR: [18.2, -66.5], EC: [-1.8, -78], BO: [-17, -65], UY: [-33, -56], PY: [-23, -58],
 };
 
+/** 日本（東京）を地図の中央に置く */
+const CENTER_LON = 140;
 const HOME: [number, number] = [35.7, 139.7];
 
+function normalizeLon(lon: number): number {
+  let x = lon;
+  while (x < -180) x += 360;
+  while (x > 180) x -= 360;
+  return x;
+}
+
+/** 正距円筒図法。経度を日本中心にずらす */
 function project([lat, lon]: [number, number]): [number, number] {
-  return [lon + 180, 90 - lat];
+  const lonAdj = normalizeLon(lon - CENTER_LON);
+  return [lonAdj + 180, 90 - lat];
+}
+
+/** 背景の地球画像（通常はグリニッジ中心）を日本中心に合わせるためのオフセット */
+function imageOffsetX(): number {
+  return -CENTER_LON;
 }
 
 export default function AttackWorldMap({
@@ -39,11 +55,12 @@ export default function AttackWorldMap({
   const unplacedTotal = unplaced.reduce((s, c) => s + c.count, 0);
   const max = Math.max(1, ...placed.map((c) => c.count));
   const [hx, hy] = project(HOME);
+  const ox = imageOffsetX();
 
   return (
     <div>
       <div className="relative overflow-hidden rounded-xl border border-white/10 bg-slate-950">
-        <svg viewBox="0 0 360 180" className="block w-full" role="img" aria-label="攻撃元の世界地図">
+        <svg viewBox="0 0 360 180" className="block w-full" role="img" aria-label="日本を中心にした攻撃元の世界地図">
           <defs>
             <linearGradient id="arc-grad" x1="0" x2="1">
               <stop offset="0%" stopColor="#f43f5e" stopOpacity="0.9" />
@@ -53,17 +70,39 @@ export default function AttackWorldMap({
               <stop offset="0%" stopColor="#fb7185" stopOpacity="0.9" />
               <stop offset="100%" stopColor="#fb7185" stopOpacity="0" />
             </radialGradient>
+            <clipPath id="map-clip">
+              <rect x="0" y="0" width="360" height="180" />
+            </clipPath>
           </defs>
           {!imageFailed && (
-            <image
-              href="/vendor/eagle-eye/earth-day.jpg"
-              x="0"
-              y="0"
-              width="360"
-              height="180"
-              preserveAspectRatio="none"
-              onError={() => setImageFailed(true)}
-            />
+            <g clipPath="url(#map-clip)">
+              {/* 正距円筒の地球画像を日本中心へずらす（左右に2枚並べて継ぎ目を隠す） */}
+              <image
+                href="/vendor/eagle-eye/earth-day.jpg"
+                x={ox}
+                y="0"
+                width="360"
+                height="180"
+                preserveAspectRatio="none"
+                onError={() => setImageFailed(true)}
+              />
+              <image
+                href="/vendor/eagle-eye/earth-day.jpg"
+                x={ox + 360}
+                y="0"
+                width="360"
+                height="180"
+                preserveAspectRatio="none"
+              />
+              <image
+                href="/vendor/eagle-eye/earth-day.jpg"
+                x={ox - 360}
+                y="0"
+                width="360"
+                height="180"
+                preserveAspectRatio="none"
+              />
+            </g>
           )}
           <rect x="0" y="0" width="360" height="180" fill="#020617" opacity={imageFailed ? 1 : 0.5} />
           {[30, 60, 90, 120, 150].map((y) => (
@@ -72,6 +111,9 @@ export default function AttackWorldMap({
           {[60, 120, 180, 240, 300].map((x) => (
             <line key={`lon${x}`} y1="0" y2="180" x1={x} x2={x} stroke="rgba(148,163,184,0.08)" strokeWidth="0.3" />
           ))}
+
+          {/* 中央の子午線ガイド（日本付近） */}
+          <line x1="180" x2="180" y1="0" y2="180" stroke="rgba(34,211,238,0.15)" strokeWidth="0.4" strokeDasharray="2 2" />
 
           {placed.map((c) => {
             const [x, y] = project(CENTROID[c.code!]!);
@@ -117,7 +159,7 @@ export default function AttackWorldMap({
               <animate attributeName="opacity" values="1;0;1" dur="2s" repeatCount="indefinite" />
             </circle>
             <text x={hx + 5} y={hy + 1} fontSize="5" fill="#a5f3fc">
-              AQUA
+              AQUA（日本）
             </text>
           </g>
         </svg>
@@ -133,6 +175,9 @@ export default function AttackWorldMap({
             </p>
           </div>
         )}
+        <p className="pointer-events-none absolute bottom-2 left-3 rounded bg-slate-950/70 px-2 py-0.5 text-[10px] text-cyan-100/80">
+          日本中心の世界地図
+        </p>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400">
         <span className="flex items-center gap-1.5">
@@ -141,11 +186,12 @@ export default function AttackWorldMap({
         </span>
         <span className="flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full bg-cyan-400" />
-          AQUA（日本）
+          AQUA（日本・地図中央）
         </span>
         {unplacedTotal > 0 && <span>国不明・地図外 {unplacedTotal} 件</span>}
         <span className="ml-auto">
           IP→国: <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer" className="text-cyan-300">IP Geolocation by DB-IP</a>
+          {" "}（出口の国であり攻撃者の国籍ではありません）
         </span>
       </div>
     </div>

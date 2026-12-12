@@ -228,6 +228,34 @@ export interface SecurityAttackInsightsView {
   byTarget: Array<{ targetKind: string; targetLabel: string; count: number }>;
   narrative: string[];
   totalEvents: number;
+  /** 国が多い理由の予想・特性・情勢コメント */
+  countryCommentaries: Array<{
+    country: string;
+    code: string | null;
+    count: number;
+    whyLikely: string;
+    profileNote: string;
+    observedNote: string;
+    oftenProxyExit: boolean;
+  }>;
+  /** カモフラージュ・中継・大元推定（確定ではない） */
+  originAnalysis: {
+    summary: string[];
+    findings: Array<{
+      signal: string;
+      label: string;
+      detail: string;
+      count: number;
+      countries: string[];
+    }>;
+    originLimit: string;
+    topExitCountries: Array<{
+      country: string;
+      code: string | null;
+      count: number;
+      note: string;
+    }>;
+  };
 }
 
 export interface SecurityAttackFlowView {
@@ -756,3 +784,4 @@ export interface SolunaOpsAnalyticsReport {
     latestTopic: string | null;
   } | null;
 }
+

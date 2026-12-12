@@ -4,6 +4,11 @@ import {
   buildSuspiciousSources,
 } from "@/lib/security-attack-insights";
 import {
+  buildCountryCommentaries,
+  buildOriginAnalysis,
+} from "@/lib/security-attack-commentary";
+import { listRecentIncidents } from "@/lib/server/security-incident";
+import {
   buildSecurityStackInventory,
   stackComponentsForLayer,
 } from "@/lib/security-stack";
@@ -80,11 +85,12 @@ function mapTriage(
 export async function buildSecurityAnalyticsReport(
   month: string,
 ): Promise<SecurityAnalyticsReport> {
-  const [events, triage, blocks, triageHistory] = await Promise.all([
+  const [events, triage, blocks, triageHistory, incidents] = await Promise.all([
     listSecurityEvents(month),
     getLatestSecurityTriage(),
     listActiveAutoBlocks(),
     getRecentSecurityTriageLevels(90),
+    listRecentIncidents(14).catch(() => null),
   ]);
   const sourceSet = new Set<string>();
   const pathSet = new Set<string>();
@@ -115,16 +121,40 @@ export async function buildSecurityAnalyticsReport(
     byDayMap.set(date, (byDayMap.get(date) ?? 0) + 1);
   }
 
-  const toInsight = (list: typeof events) =>
-    buildAttackInsights(
-      list.map((e) => ({
-        country: e.country,
-        path: e.path,
-        reason: e.attackLabel || e.mitigation,
-        count: 1,
+  const ptrSamples =
+    incidents?.flatMap((inc) =>
+      inc.sources.map((s) => ({
+        country: s.country,
+        ptr: s.ptr ?? null,
+        network: s.network,
       })),
-      { topN: 80 },
-    );
+    ) ?? [];
+
+  const toInsight = (list: typeof events) => {
+    const mapped = list.map((e) => ({
+      country: e.country,
+      path: e.path,
+      reason: e.attackLabel || e.mitigation,
+      attackLabel: e.attackLabel,
+      technique: e.technique ?? null,
+      network: e.network ?? null,
+      sourceHash: e.sourceHash,
+      count: 1,
+    }));
+    const base = buildAttackInsights(mapped, { topN: 80 });
+    return {
+      ...base,
+      countryCommentaries: buildCountryCommentaries({
+        byCountry: base.byCountry,
+        flows: base.flows,
+      }),
+      originAnalysis: buildOriginAnalysis({
+        events: mapped,
+        byCountry: base.byCountry,
+        ptrSamples,
+      }),
+    };
+  };
   const attackInsights = toInsight(events);
   const byTypeDetail = [...new Set(events.map((e) => e.eventType))].map((eventType) => {
     const list = events.filter((e) => e.eventType === eventType);
@@ -256,3 +286,5 @@ export function mapSecurityTriageForClient(
 ): NonNullable<SecurityAnalyticsReport["latestTriage"]> {
   return mapTriage(triage);
 }
+
+

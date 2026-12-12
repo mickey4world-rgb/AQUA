@@ -815,8 +815,8 @@ export default function SecurityDefensePanels({ report }: { report: SecurityAnal
         <div className={`${glassPanel} p-5`}>
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
             <div>
-              <p className="text-sm font-semibold text-white">攻撃元の世界地図</p>
-              <p className="text-xs text-slate-500">どの国から AQUA（日本）へ攻撃が来ているか</p>
+              <p className="text-sm font-semibold text-white">攻撃元の世界地図（日本中心）</p>
+              <p className="text-xs text-slate-500">AQUA（日本）を中央に置き、どの国の出口から攻撃が見えているかを示します（IPの国＝攻撃者の国籍ではありません）</p>
             </div>
             <p className="text-[11px] text-slate-400">
               国判定済み {coverage.known}/{coverage.total} 件 ・ {coverage.note}
@@ -846,14 +846,88 @@ export default function SecurityDefensePanels({ report }: { report: SecurityAnal
           </div>
         </div>
 
-        <div className={`${glassPanel} p-5`}>
+                <div className={`${glassPanel} p-5`}>
           <p className="text-sm font-semibold text-white">攻撃元 × 攻撃場所（ヒートマップ）</p>
-          <p className="mb-3 text-xs text-slate-500">色が濃いほど件数が多い組み合わせです。</p>
+          <p className="mb-3 text-xs text-slate-500">色が濃いほど件数が多い組み合わせです。下に「なぜその国が多いか」の予想と業界的な見立てを載せています。</p>
           {heatRows.length === 0 ? (
             <p className="text-sm text-slate-500">この月の攻撃記録はありません。</p>
           ) : (
             <Heatmap rows={heatRows} cols={heatCols} value={flowValue} />
           )}
+          {insights.countryCommentaries.length > 0 && (
+            <div className="mt-5 space-y-3 border-t border-white/10 pt-4">
+              <p className="text-sm font-semibold text-white">国ごとの予想・考察（出口の国）</p>
+              <p className="text-[11px] text-slate-500">
+                件数が多い理由の見立てです。クラウドや VPN の出口として使われやすい国は「中継・クラウド出口になりやすい」と印を付けています。
+              </p>
+              <ul className="max-h-[28rem] space-y-3 overflow-y-auto pr-1">
+                {insights.countryCommentaries.map((c) => (
+                  <li key={c.country} className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-white">{c.country}</span>
+                      <span className="font-mono text-xs text-amber-200">{c.count} 件</span>
+                      {c.oftenProxyExit && (
+                        <span className="rounded-full border border-orange-400/40 bg-orange-500/15 px-2 py-0.5 text-[10px] text-orange-100">
+                          中継・クラウド出口になりやすい
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                      <span className="text-cyan-200">なぜ多いか: </span>{c.whyLikely}
+                    </p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                      <span className="text-violet-200">特性・情勢: </span>{c.profileNote}
+                    </p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+                      <span className="text-rose-200">観測: </span>{c.observedNote}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        <div className={`${glassPanel} p-5`}>
+          <p className="text-sm font-semibold text-white">攻撃元のカモフラージュ・大元の推定</p>
+          <p className="mt-1 text-xs text-slate-500">
+            翻訳サービス経由・ロボット偽装・同じ手口の多国分散などから「出口の国の向こう」を推定します。国籍の確定はできません。
+          </p>
+          <ul className="mt-3 space-y-2 text-sm text-slate-300">
+            {insights.originAnalysis.summary.map((line) => (
+              <li key={line} className="flex gap-2">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
+                {line}
+              </li>
+            ))}
+          </ul>
+          {insights.originAnalysis.findings.length > 0 && (
+            <ul className="mt-4 max-h-[18rem] space-y-2 overflow-y-auto pr-1">
+              {insights.originAnalysis.findings.map((f) => (
+                <li key={f.signal} className="rounded-lg border border-amber-400/20 bg-amber-500/[0.07] px-3 py-2 text-xs text-slate-200">
+                  <span className="font-semibold text-amber-100">{f.label}</span>
+                  <span className="ml-2 font-mono text-amber-200/80">{f.count}</span>
+                  <p className="mt-1 text-slate-300">{f.detail}</p>
+                  {f.countries.length > 0 && (
+                    <p className="mt-1 text-[11px] text-slate-500">関連する出口: {f.countries.slice(0, 8).join("・")}</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {insights.originAnalysis.topExitCountries.length > 0 && (
+            <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {insights.originAnalysis.topExitCountries.map((c) => (
+                <div key={c.country} className="rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs">
+                  <p className="font-semibold text-white">{c.country} <span className="font-mono text-slate-400">{c.count}</span></p>
+                  <p className="mt-1 text-slate-400">{c.note}</p>
+                </div>
+              ))}
+            </div>
+          )}
+          <p className="mt-4 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] leading-relaxed text-slate-400">
+            {insights.originAnalysis.originLimit}
+          </p>
         </div>
 
         <div className="grid gap-4 lg:grid-cols-3">

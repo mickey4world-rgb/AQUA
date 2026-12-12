@@ -60,6 +60,13 @@ const report = {
     byTarget: [],
     narrative: ["記録はテスト1件のみ"],
     totalEvents: 1,
+    countryCommentaries: [],
+    originAnalysis: {
+      summary: ["テスト用"],
+      findings: [],
+      originLimit: "テスト",
+      topExitCountries: [],
+    },
   },
   byTypeDetail: [],
   suspiciousSources: [],

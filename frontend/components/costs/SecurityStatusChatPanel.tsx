@@ -7,9 +7,9 @@ type Turn = { role: "user" | "assistant"; content: string };
 
 const STARTERS = [
   "いま危険な状態ですか？根拠も教えて",
-  "Next.js と Hono は使っていますか？版は？",
+  "攻撃が多い国の理由と、カモフラージュの可能性は？",
   "今月の攻撃・遮断は何件で、中身は？",
-  "世界で騒がれている危険で、この環境に関係あるものは？",
+  "最新の攻撃情勢と、この環境の防御状況を合わせて教えて",
 ];
 
 function formatJst(iso: string | null | undefined): string {
@@ -35,6 +35,7 @@ export default function SecurityStatusChatPanel({ month }: { month: string }) {
     stackSummary: string;
     triageAgeHours: number | null;
     blockedEvents: number;
+    usedWeb: boolean;
   } | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
@@ -82,6 +83,7 @@ export default function SecurityStatusChatPanel({ month }: { month: string }) {
         error?: string;
         model?: string;
         askedAt?: string;
+        usedWeb?: boolean;
         snapshot?: {
           stackSummary?: string;
           triageAgeHours?: number | null;
@@ -98,6 +100,7 @@ export default function SecurityStatusChatPanel({ month }: { month: string }) {
         stackSummary: body.snapshot?.stackSummary ?? "",
         triageAgeHours: body.snapshot?.triageAgeHours ?? null,
         blockedEvents: body.snapshot?.blockedEvents ?? 0,
+        usedWeb: body.usedWeb === true,
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : "回答に失敗しました");
@@ -113,7 +116,7 @@ export default function SecurityStatusChatPanel({ month }: { month: string }) {
       <div className="border-b border-white/10 px-5 py-4">
         <p className="text-sm font-semibold text-white">セキュリティ状況チャット</p>
         <p className="mt-1 text-xs text-slate-400">
-          質問するたびに、最新の日次診断・今月の防御記録・利用部品一覧を読み直して答えます（推測で埋めません）。
+          質問するたびに、最新の日次診断・防御記録・国別考察・カモフラージュ推定を読み直し、必要なときはウェブの最新情勢も組み合わせて答えます（断定の帰属はしません）。
         </p>
         {configured === false && (
           <p className="mt-2 text-xs text-amber-200">
@@ -127,6 +130,7 @@ export default function SecurityStatusChatPanel({ month }: { month: string }) {
               ? ` · 診断 ${meta.triageAgeHours}時間前`
               : ""}
             {` · 今月遮断 ${meta.blockedEvents} 回`}
+            {meta.usedWeb ? " · ウェブ最新情報あり" : " · 内情のみ"}
             {meta.stackSummary ? ` · ${meta.stackSummary}` : ""}
           </p>
         )}
@@ -149,7 +153,7 @@ export default function SecurityStatusChatPanel({ month }: { month: string }) {
       <div className="max-h-[22rem] space-y-3 overflow-auto px-5 py-4">
         {turns.length === 0 && (
           <p className="text-sm text-slate-500">
-            例: 「Hono は使っている？」「いま問題ありの脆弱性は？」
+            例: 「シンガポールからの攻撃が多い理由は？」「カモフラージュの兆候はある？」
           </p>
         )}
         {turns.map((t, i) => (
@@ -187,7 +191,7 @@ export default function SecurityStatusChatPanel({ month }: { month: string }) {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           disabled={busy || configured === false}
-          maxLength={800}
+          maxLength={1200}
           placeholder="いまのセキュリティ状況を質問…"
           className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white placeholder:text-slate-600 focus:border-cyan-400/40 focus:outline-none"
         />

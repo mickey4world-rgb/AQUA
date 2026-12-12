@@ -1,3 +1,6 @@
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
 import { withApiAccessLog } from "@/lib/server/api-access";
 import { clampHistory, parseJsonBody, sanitizeText } from "@/lib/server/security";
 import {
@@ -17,7 +20,7 @@ export async function GET(request: Request) {
   return withApiAccessLog(request, async () =>
     Response.json({
       configured: isGeminiConfigured(),
-      hint: "質問のたびに最新の診断・攻撃集計・部品一覧を読み直して答えます。",
+      hint: "質問のたびに最新の診断・攻撃集計・国別考察を読み直し、必要ならウェブの最新情勢も組み合わせて答えます。",
     }),
   );
 }
@@ -56,7 +59,9 @@ export async function POST(request: Request) {
       reply: result.reply,
       model: result.model,
       askedAt: result.askedAt,
+      usedWeb: result.usedWeb,
       snapshot: result.snapshot,
     });
   });
 }
+
