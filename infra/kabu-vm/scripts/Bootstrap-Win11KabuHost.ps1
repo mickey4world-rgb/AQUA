@@ -63,19 +63,42 @@ if ($AuthKey -and $AuthKey.Trim().Length -gt 0) {
 }
 try { & tailscale.exe status | Out-String | ForEach-Object { Log $_.TrimEnd() } } catch { Log "tailscale status later" }
 
-# --- Node LTS ---
-if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
-  Log "==> Install Node.js LTS (winget)"
-  $winget = Get-Command winget -ErrorAction SilentlyContinue
-  if ($winget) {
-    & winget install -e --id OpenJS.NodeJS.LTS --accept-package-agreements --accept-source-agreements
-  } else {
-    Log "winget missing — install Node 20+ from https://nodejs.org then re-run"
-  }
+# --- Node LTS (MSI first — Azure gallery images often lack winget in SYSTEM context) ---
+function Refresh-Path {
   $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" +
     [System.Environment]::GetEnvironmentVariable("Path", "User")
 }
-if (Get-Command node -ErrorAction SilentlyContinue) { Log ("node=" + (node -v)) } else { Log "NODE_MISSING" }
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+  Log "==> Install Node.js 22 LTS (MSI)"
+  $nodeMsi = Join-Path $env:TEMP "node-lts.msi"
+  $nodeUrl = "https://nodejs.org/dist/v22.21.1/node-v22.21.1-x64.msi"
+  try {
+    Invoke-WebRequest -Uri $nodeUrl -OutFile $nodeMsi -UseBasicParsing
+    $np = Start-Process msiexec.exe -ArgumentList "/i `"$nodeMsi`" /quiet /norestart" -Wait -PassThru
+    Log ("node msiexec exit=" + $np.ExitCode)
+  } catch {
+    Log ("node MSI failed: " + $_.Exception.Message)
+    $winget = Get-Command winget -ErrorAction SilentlyContinue
+    if ($winget) {
+      Log "==> Fallback winget Node LTS"
+      & winget install -e --id OpenJS.NodeJS.LTS --accept-package-agreements --accept-source-agreements
+    }
+  }
+  Refresh-Path
+  foreach ($extra in @(
+    "${env:ProgramFiles}\nodejs",
+    "${env:ProgramFiles(x86)}\nodejs"
+  )) {
+    if ((Test-Path $extra) -and ($env:Path -notlike "*$extra*")) {
+      $env:Path = "$extra;" + $env:Path
+    }
+  }
+}
+if (Get-Command node -ErrorAction SilentlyContinue) {
+  Log ("node=" + (node -v) + " npm=" + (npm -v))
+} else {
+  Log "NODE_MISSING — bridge npm install will be skipped; re-run after Node install"
+}
 
 # --- Fetch repo scripts + bridge (same as Update-BridgeOnVm) ---
 Log "==> Fetch AQUA main.zip"
@@ -122,10 +145,17 @@ foreach ($scriptName in @(
 }
 
 # --- npm install ---
-if (Test-Path (Join-Path $BridgeRoot "package.json")) {
+if ((Test-Path (Join-Path $BridgeRoot "package.json")) -and (Get-Command npm -ErrorAction SilentlyContinue)) {
   Log "==> npm install in $BridgeRoot"
   Push-Location $BridgeRoot
-  try { npm install } finally { Pop-Location }
+  try {
+    & npm.cmd install
+    if ($LASTEXITCODE -ne 0) { Log ("npm install exit=" + $LASTEXITCODE) }
+  } catch {
+    Log ("npm install error: " + $_.Exception.Message)
+  } finally { Pop-Location }
+} elseif (Test-Path (Join-Path $BridgeRoot "package.json")) {
+  Log "SKIP npm install (npm missing)"
 }
 
 $envPath = Join-Path $BridgeRoot ".env"
