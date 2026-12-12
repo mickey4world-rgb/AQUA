@@ -45,6 +45,11 @@
 | token 一瞬失敗で trade プロセス落ち | 未 catch の throw | token 失敗は `_CHECK_` 記録して exit（次 tick で再試行） |
 | 高値銘柄が安値判定なのに単元不足 | 第1層建玉上限（損切り8%換算） | 1取引損失上限を 2.5万円に緩和（建玉≈31万円・単価〜約3,125円）。それ超は残余リスク |
 
+## パスキー必須と VM OS（2026-12）
+
+現行 VM は **Windows Server 2022** のため Windows Hello が使えず、パスキー必須後は「モバイルで解除→リモートでパスワード」になりやすい。  
+改善の本命は **Windows 11 + Hello パスキー**（作り直し時に **OS 日本語化**も実施）。暫定はスマホ横断 QR。詳細: [`STOCK_KABU_PASSKEY.md`](./STOCK_KABU_PASSKEY.md)。
+
 ## 朝OTPの自動化（調査結論・2026-10）
 
 公式（kabusapi Issue #1106 / #1002 / #1276）:

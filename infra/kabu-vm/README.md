@@ -22,6 +22,23 @@ az deployment group what-if `
   --parameters adminPassword=PLACEHOLDER_WILL_CHANGE
 ```
 
+## Win11 本命移行（パスキー / 日本語）
+
+旧 `vm-kabu-aqua`（Server 2022）は残し、兄弟 VM `vm-kabu-aqua-w11` を立てる。手順の正本: [`docs/STOCK_KABU_PASSKEY.md`](../../docs/STOCK_KABU_PASSKEY.md)
+
+```powershell
+# 1) 現行バックアップ（削除禁止の保険）
+pwsh -File infra/kabu-vm/scripts/Backup-KabuVm.ps1
+
+# 2) what-if → create（パスワードは対話。main-win11.bicep）
+cd infra/kabu-vm
+az deployment group what-if -g rg-personal-apps-prod `
+  --template-file main-win11.bicep --parameters `@parameters-win11.json `
+  --parameters adminPassword=PLACEHOLDER
+```
+
+切り戻し最速: 旧 VM を Start し、Automation の `-VmName vm-kabu-aqua` に戻す。
+
 ## デプロイ（作成は Mickey 承認後に明示実行）
 
 ```powershell

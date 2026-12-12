@@ -8,4 +8,6 @@ Enable-Autologon-FromLocal.ps1
 scripts/_WriteEnv.ps1
 scripts/_*.ps1
 vm-kabu-aqua.rdp
+backups/*.json
+!backups/.gitkeep
 

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "vmName": { "value": "vm-kabu-aqua-w11" },
+    "adminUsername": { "value": "aquaadmin" },
+    "vmSize": { "value": "Standard_B2s" },
+    "location": { "value": "japaneast" },
+    "rdpAllowedCidr": { "value": "" },
+    "autoShutdownTime": { "value": "1600" },
+    "autoShutdownTimezone": { "value": "Tokyo Standard Time" },
+    "osDiskSizeGb": { "value": 127 },
+    "osDiskSku": { "value": "Standard_LRS" },
+    "createPublicIp": { "value": false },
+    "windows11Sku": { "value": "win11-24h2-pro" }
+  }
+}
