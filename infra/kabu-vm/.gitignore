@@ -11,3 +11,7 @@ vm-kabu-aqua.rdp
 backups/*.json
 !backups/.gitkeep
 
+
+.deploy-credentials-win11.local
+
+Connect-KabuWin11-Bootstrap.rdp
