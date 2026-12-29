@@ -82,42 +82,44 @@ export default function SolunaProductTradeLedgerPanel({
       {!hasRows ? (
         <p className="mt-3 text-sm text-slate-500">約定した売買がまだありません。</p>
       ) : (
-        <div className="mt-4 overflow-x-auto rounded-xl border border-white/10">
-          <table className="min-w-full text-left text-[12px]">
-            <thead className="bg-white/[0.03] text-slate-500">
-              <tr className="border-b border-white/10">
-                <th className="px-3 py-2 font-medium">銘柄</th>
-                <th className="px-3 py-2 font-medium">買日付</th>
-                <th className="px-3 py-2 font-medium">買</th>
-                <th className="px-3 py-2 font-medium">買単価</th>
-                <th className="px-3 py-2 font-medium">買金額</th>
-                <th className="px-3 py-2 font-medium">売日付</th>
-                <th className="px-3 py-2 font-medium">売</th>
-                <th className="px-3 py-2 font-medium">売単価</th>
-                <th className="px-3 py-2 font-medium">売金額</th>
-                <th className="px-3 py-2 font-medium">利益</th>
+        <div className="mt-4 max-h-[min(70vh,32rem)] overflow-auto rounded-xl border border-white/10">
+          <table className="min-w-full border-separate border-spacing-0 text-left text-[12px]">
+            <thead className="text-slate-500">
+              <tr>
+                <th className="sticky top-0 z-10 border-b border-white/10 bg-slate-950/95 px-3 py-2 font-medium backdrop-blur">銘柄</th>
+                <th className="sticky top-0 z-10 border-b border-white/10 bg-slate-950/95 px-3 py-2 font-medium backdrop-blur">買日付</th>
+                <th className="sticky top-0 z-10 border-b border-white/10 bg-slate-950/95 px-3 py-2 font-medium backdrop-blur">買</th>
+                <th className="sticky top-0 z-10 border-b border-white/10 bg-slate-950/95 px-3 py-2 font-medium backdrop-blur">買単価</th>
+                <th className="sticky top-0 z-10 border-b border-white/10 bg-slate-950/95 px-3 py-2 font-medium backdrop-blur">買金額</th>
+                <th className="sticky top-0 z-10 border-b border-white/10 bg-slate-950/95 px-3 py-2 font-medium backdrop-blur">売日付</th>
+                <th className="sticky top-0 z-10 border-b border-white/10 bg-slate-950/95 px-3 py-2 font-medium backdrop-blur">売</th>
+                <th className="sticky top-0 z-10 border-b border-white/10 bg-slate-950/95 px-3 py-2 font-medium backdrop-blur">売単価</th>
+                <th className="sticky top-0 z-10 border-b border-white/10 bg-slate-950/95 px-3 py-2 font-medium backdrop-blur">売金額</th>
+                <th className="sticky top-0 z-10 border-b border-white/10 bg-slate-950/95 px-3 py-2 font-medium backdrop-blur">利益</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5 text-slate-200">
               {ledger.groups.map((g) => (
                 <GroupRows key={g.product} group={g} />
               ))}
-              <tr className="bg-white/[0.06] font-semibold">
-                <td className="px-3 py-2" colSpan={4}>
+            </tbody>
+            <tfoot className="font-semibold text-slate-100">
+              <tr>
+                <td className="sticky bottom-0 z-10 border-t border-white/10 bg-slate-950/95 px-3 py-2 backdrop-blur" colSpan={4}>
                   総合計
                 </td>
-                <td className="whitespace-nowrap px-3 py-2">
+                <td className="sticky bottom-0 z-10 whitespace-nowrap border-t border-white/10 bg-slate-950/95 px-3 py-2 backdrop-blur">
                   {formatYen(ledger.buyAmountYen)}
                 </td>
-                <td className="px-3 py-2" colSpan={3} />
-                <td className="whitespace-nowrap px-3 py-2">
+                <td className="sticky bottom-0 z-10 border-t border-white/10 bg-slate-950/95 px-3 py-2 backdrop-blur" colSpan={3} />
+                <td className="sticky bottom-0 z-10 whitespace-nowrap border-t border-white/10 bg-slate-950/95 px-3 py-2 backdrop-blur">
                   {formatYen(ledger.sellAmountYen)}
                 </td>
-                <td className={`whitespace-nowrap px-3 py-2 ${pnlClass(ledger.pnlYen)}`}>
+                <td className={`sticky bottom-0 z-10 whitespace-nowrap border-t border-white/10 bg-slate-950/95 px-3 py-2 backdrop-blur ${pnlClass(ledger.pnlYen)}`}>
                   {formatPnl(ledger.pnlYen)}
                 </td>
               </tr>
-            </tbody>
+            </tfoot>
           </table>
         </div>
       )}
