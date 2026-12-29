@@ -58,6 +58,7 @@ import {
   NO_STOP_LOSS_BELOW_CASH_YEN,
   QUIET_MARKET_BUY_THRESHOLD_RELIEF,
   SLEEP_MODE_RATE,
+  SOLUNA_TRADE_HISTORY_MAX,
   SOFT_STOP_LOSS_RATE,
   SOFT_TAKE_PROFIT_RATE,
   STRONG_BULLISH_SCORE,
@@ -1284,7 +1285,7 @@ export async function runDailyAssetTrade(input: {
         reasonDetail: leg.reason,
         briefingId: input.briefingId,
       };
-      newTrades = [...newTrades.slice(-119), trade];
+      newTrades = [...newTrades.slice(-(SOLUNA_TRADE_HISTORY_MAX - 1)), trade];
       executedTrades.push(trade);
       // 実残高を都度取り、次の銘柄の枠計算は取引所側に寄せる
       updatedBalance = await getBitFlyerBalance();
@@ -1331,7 +1332,7 @@ export async function runDailyAssetTrade(input: {
           reasonDetail: decision.reason,
           briefingId: input.briefingId,
         };
-        newTrades = [...newTrades.slice(-119), trade];
+        newTrades = [...newTrades.slice(-(SOLUNA_TRADE_HISTORY_MAX - 1)), trade];
         executedTrades.push(trade);
         updatedBalance = await getBitFlyerBalance();
       }

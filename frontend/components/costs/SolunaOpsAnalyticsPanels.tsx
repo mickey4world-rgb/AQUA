@@ -11,6 +11,7 @@ import type {
   SolunaOpsProductMonthStat,
   SolunaOpsTradeLessonRow,
 } from "@/lib/types/analytics";
+import SolunaProductTradeLedgerPanel from "@/components/costs/SolunaProductTradeLedgerPanel";
 
 type Props = {
   report: SolunaOpsAnalyticsReport;
@@ -1096,6 +1097,10 @@ function AssetsOpsPanels({ report }: { report: SolunaOpsAnalyticsReport }) {
               />
             </div>
           </section>
+
+          {assets.tradeLedger ? (
+            <SolunaProductTradeLedgerPanel ledger={assets.tradeLedger} />
+          ) : null}
 
           <section className={`${costsPanelClass} p-5`}>
             <p className="text-[10px] uppercase tracking-[0.2em] text-amber-300/80">5 · Trades</p>

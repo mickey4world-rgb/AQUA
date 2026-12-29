@@ -701,6 +701,8 @@ export interface SolunaOpsAnalyticsReport {
     /** 前日の時間帯別（約定があった時間のみ） */
     yesterdayHourly: SolunaOpsHourBucket[];
     trades: SolunaOpsTradeRow[];
+    /** 全期間の銘柄別売買・実現損益 */
+    tradeLedger?: import("@/lib/soluna-product-trade-ledger").SolunaProductTradeLedger;
     /** 自動売買条件カタログ（明細の #番号 と対応） */
     tradeRules?: SolunaOpsTradeRuleRow[];
     /** 直近の売買監査AI評価（新しい順・最大8） */

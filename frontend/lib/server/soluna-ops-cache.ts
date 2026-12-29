@@ -27,8 +27,8 @@ const memoryCache = new Map<
 >();
 
 function docId(month: string): string {
-  // v3: 実現損益ベースの equityPerformance（v2 時価折れ線は再構築）
-  return `soluna-ops:v3:${month}`;
+  // v4: 全期間の銘柄別売買一覧（v3 キャッシュには tradeLedger が無い）
+  return `soluna-ops:v4:${month}`;
 }
 
 export function readMemorySolunaOpsCache(

@@ -24,6 +24,7 @@ import {
 } from "@/lib/soluna-asset-trade-constants";
 import { resolveAvgBuyPriceYen } from "@/lib/soluna-avg-buy-price";
 import { buildEquityPerformance } from "@/lib/soluna-equity-performance";
+import { buildSolunaProductTradeLedger } from "@/lib/soluna-product-trade-ledger";
 import {
   SOLUNA_TRADE_RULES,
   categoryLabelJa,
@@ -411,6 +412,7 @@ export async function buildSolunaOpsAnalyticsReport(
             .reverse()
             .slice(0, 40)
             .map(toTradeRow),
+          tradeLedger: buildSolunaProductTradeLedger(allTrades),
           tradeLessons,
           tradeRules: [...SOLUNA_TRADE_RULES]
             .sort((a, b) => a.id - b.id)
@@ -508,7 +510,10 @@ export async function getSolunaOpsAnalyticsReport(
   );
 
   const cached = await readSolunaOpsCache(month, false);
-  if (cached?.assets?.equityPerformance?.points?.length) {
+  if (
+    cached?.assets?.equityPerformance?.points?.length &&
+    cached.assets.tradeLedger
+  ) {
     return cached;
   }
 

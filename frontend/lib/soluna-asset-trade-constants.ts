@@ -6,6 +6,8 @@ export const ASSET_PRINCIPAL_YEN = 100_000;
 export const ASSET_START_MONTH = "2026-08";
 /** 日次スナップショットの保持上限（約 6〜7 か月） */
 export const MAX_EQUITY_SNAPSHOTS = 200;
+/** 台帳に残す約定件数。Costs の全期間売買一覧に使う */
+export const SOLUNA_TRADE_HISTORY_MAX = 2000;
 export const MIN_MONTHLY_TARGET_YEN = 2_000;
 export const MAX_TRADE_YEN = 10_000;
 export const HARD_TAKE_PROFIT_RATE = 0.04;

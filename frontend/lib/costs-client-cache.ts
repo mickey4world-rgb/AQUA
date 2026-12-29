@@ -61,6 +61,6 @@ export function costsAzureCacheKey(month: string): string {
 }
 
 export function costsSolunaOpsCacheKey(month: string): string {
-  // v4: Note/BOINC 台帳更新が古キャッシュに隠れる問題のあと、クライアントも捨てる
-  return `soluna-ops:v4:${month}`;
+  // v5: 仮想通貨の銘柄別売買一覧。古いキャッシュだと表が空に見える
+  return `soluna-ops:v5:${month}`;
 }
