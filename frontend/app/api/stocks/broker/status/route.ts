@@ -1,6 +1,6 @@
 import { withApiAccessLog } from "@/lib/server/api-access";
 import { getStockBrokerSnapshot } from "@/lib/server/stock-broker";
-import { listRecentBrokerOrders } from "@/lib/server/stock-broker-trade";
+import { listBrokerOrders } from "@/lib/server/stock-broker-trade";
 import { listStockWatches } from "@/lib/server/stock-watches";
 import {
   getStockTradeLessonBias,
@@ -12,7 +12,14 @@ import { getLatestDailyHarvestSlate } from "@/lib/server/stock-daily-harvest-sla
 import { buildStockBrokerActivity } from "@/lib/stock-broker-activity";
 import { buildStockEquityPerformance } from "@/lib/stock-equity-performance";
 import { enrichBrokerOrdersForRealizedPnl } from "@/lib/stock-realized-pnl";
-import { mergeStockBrokerOrdersWithStatementFills } from "@/lib/stock-broker-statement-fills";
+import {
+  loadStatementFills,
+  mergeStockBrokerOrdersWithStatementFills,
+} from "@/lib/stock-broker-statement-fills";
+import {
+  buildStockSymbolTradeLedger,
+  resolveStockSymbolNames,
+} from "@/lib/stock-symbol-trade-ledger";
 import {
   buildStockPortfolioOverview,
   buildStockProductProjections,
@@ -53,7 +60,7 @@ export async function GET(request: Request) {
       dailyHarvestSlate,
     ] = await Promise.all([
       getStockBrokerSnapshot(auth.userId),
-      listRecentBrokerOrders(auth.userId, 200).catch(() => []),
+      listBrokerOrders(auth.userId).catch(() => []),
       listStockTradeLessons(auth.userId, 8).catch(() => []),
       getStockTradeLessonBias(auth.userId).catch(() => null),
       listStockWatches(auth.userId).catch(() => []),
@@ -209,6 +216,23 @@ export async function GET(request: Request) {
       targetYen: STOCK_MONTHLY_SELL_PROFIT_TARGET_YEN,
     });
 
+    const statementFills = loadStatementFills();
+    const nameBySymbol = resolveStockSymbolNames({
+      holdings: snapshot?.holdings,
+      watches,
+      statementFills,
+      orders: ordersForChart,
+      universeName: (code) => {
+        const fromCandidate = tradeCandidates.find((c) => c.code === code)?.name;
+        if (fromCandidate && fromCandidate !== code) return fromCandidate;
+        return stockJpUniverseByCode(code)?.name;
+      },
+    });
+    const tradeLedger = buildStockSymbolTradeLedger(
+      ordersForChart,
+      nameBySymbol,
+    );
+
     const meta = snapshot?.bridgeMeta;
     const allowLiveOrders =
       typeof meta?.allowLiveOrders === "boolean"
@@ -243,6 +267,7 @@ export async function GET(request: Request) {
       snapshot,
       recentOrders: ordersForChart.slice(0, 15),
       monthTrades: monthTradeOrders,
+      tradeLedger,
       tradeRules,
       tradeLessons: lessons,
       lessonNotes: bias?.notes ?? [],

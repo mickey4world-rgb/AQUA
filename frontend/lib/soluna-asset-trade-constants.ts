@@ -8,8 +8,8 @@ export const ASSET_START_MONTH = "2026-08";
 export const MAX_EQUITY_SNAPSHOTS = 200;
 export const MIN_MONTHLY_TARGET_YEN = 2_000;
 export const MAX_TRADE_YEN = 10_000;
-export const HARD_TAKE_PROFIT_RATE = 0.055;
-export const SOFT_TAKE_PROFIT_RATE = 0.035;
+export const HARD_TAKE_PROFIT_RATE = 0.04;
+export const SOFT_TAKE_PROFIT_RATE = 0.025;
 export const HARD_STOP_LOSS_RATE = -0.25;
 export const SOFT_STOP_LOSS_RATE = -0.15;
 export const NO_STOP_LOSS_BELOW_CASH_YEN = 500_000;
@@ -30,13 +30,13 @@ export function computeMonthlyTargetYenFromOpening(openingBalanceYen: number): n
   return Math.max(MIN_MONTHLY_TARGET_YEN, Math.round(opening * MONTHLY_TARGET_RATE));
 }
 /** 静かな相場でも再エントリーしやすく（旧 2h） */
-export const BUY_COOLDOWN_MS = 75 * 60 * 1000;
+export const BUY_COOLDOWN_MS = 60 * 60 * 1000;
 export const MAX_DAILY_BUY_YEN = 20_000;
 export const MAX_SPREAD_BPS = 14;
 /** 旧 28。IV 低位でも買いが絶えないよう基準を下げる */
 export const BULLISH_SCORE = 22;
 export const STRONG_BULLISH_SCORE = 52;
-export const MIN_CASH_RATIO = 0.28;
+export const MIN_CASH_RATIO = 0.25;
 export const MAX_SINGLE_ASSET_RATIO = 0.42;
 export const MAX_CRYPTO_RATIO = 0.72;
 /** 防御モード時の買い閾値加算（旧 +12 が静かな月を殺しすぎた） */

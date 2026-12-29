@@ -104,7 +104,7 @@ export const STOCK_JP_UNIVERSE: readonly StockJpUniverseEntry[] = [
   },
   {
     code: "3776",
-    name: "BBT",
+    name: "ブロードバンドタワー",
     tags: ["edtech"],
     tier: "satellite",
   },

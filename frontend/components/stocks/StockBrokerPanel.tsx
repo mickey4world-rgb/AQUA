@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { StockBrokerSnapshot } from "@/lib/types/stock-broker";
 import type { StockBrokerOrderRecord } from "@/lib/types/stock-broker-trade";
 import type { StockEquityPerformance } from "@/lib/stock-equity-performance";
+import type { StockSymbolTradeLedger } from "@/lib/stock-symbol-trade-ledger";
+import StockSymbolTradeLedgerPanel from "@/components/stocks/StockSymbolTradeLedgerPanel";
 import {
   formatStockTradeReasonWithRules,
   type StockTradeRuleCategory,
@@ -93,6 +95,8 @@ type StatusResponse = {
   recentOrders?: StockBrokerOrderRecord[];
   /** 今月の売買（実現損益付き・仮想通貨の取引明細と同型） */
   monthTrades?: StockBrokerOrderRecord[];
+  /** 全期間の銘柄別売買・実現損益 */
+  tradeLedger?: StockSymbolTradeLedger;
   tradeRules?: ApiRule[];
   tradeLessons?: StockAuditLessonView[];
   lessonNotes?: string[];
@@ -896,6 +900,10 @@ export default function StockBrokerPanel({
         <div className="mt-4">
           <StockEquityChart perf={data.equityPerformance} />
         </div>
+      )}
+
+      {data?.tradeLedger && (
+        <StockSymbolTradeLedgerPanel ledger={data.tradeLedger} />
       )}
 
       {(data?.monthTrades?.length ?? 0) > 0 && (

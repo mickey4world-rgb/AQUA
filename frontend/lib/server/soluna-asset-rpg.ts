@@ -12,6 +12,11 @@
  * 1万円評価 ＝ Lv.1
  */
 import type { SolunaAssetLedger, SolunaBattleMode } from "@/lib/types/soluna";
+import {
+  MAX_CRYPTO_RATIO,
+  MAX_SINGLE_ASSET_RATIO,
+  MIN_CASH_RATIO,
+} from "@/lib/soluna-asset-trade-constants";
 
 const PRINCIPAL_MP = 100_000;
 /** 評価額 10,000 MP ＝ Lv.1 */
@@ -221,7 +226,7 @@ ${
 
 現在のギルド総資産：${Math.round(assets.totalYen).toLocaleString("ja-JP")} MP（${dayChangeLabel}）
 ${RPG_MP_TANK}（元本）: ${Math.round(assets.principalYen).toLocaleString("ja-JP")} MP
-分散ルール: 現金下限28% / 単一銘柄上限42% / 暗号合計上限72%（BTC・ETH・XRP・XLM）
+分散ルール: 現金下限${(MIN_CASH_RATIO * 100).toFixed(0)}% / 単一銘柄上限${(MAX_SINGLE_ASSET_RATIO * 100).toFixed(0)}% / 暗号合計上限${(MAX_CRYPTO_RATIO * 100).toFixed(0)}%（BTC・ETH・XRP・XLM）
 ${sleepLine}
 
 ${btcBlock}

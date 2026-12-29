@@ -27,6 +27,8 @@
     "platform:align": "npx --yes tsx scripts/platform-version-align.ts",
     "platform:align:apply": "npx --yes tsx scripts/platform-version-align.ts --apply",
     "test:stock-portfolio-overview": "npx --yes tsx lib/stock-portfolio-overview.test.ts",
+    "test:stock-symbol-ledger": "npx --yes tsx lib/stock-symbol-trade-ledger.test.ts",
+    "test:stock-symbol-ledger-print": "npx --yes tsx lib/stock-symbol-trade-ledger-print.test.ts",
     "test:soluna-hunt-materials": "npx --yes tsx lib/soluna-hunt-materials.test.ts",
     "test:soluna-hunt": "npx --yes tsx lib/soluna-hunt-improvements.test.ts",
     "test:stock-weekly-changes": "npx --yes tsx lib/stock-weekly-change-labels.test.ts",

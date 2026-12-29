@@ -711,6 +711,22 @@ export async function listRecentBrokerOrders(
   return resources;
 }
 
+/** Costs の全期間売買表・実現損益用。件数上限なし。 */
+export async function listBrokerOrders(
+  userId: string,
+): Promise<StockBrokerOrderRecord[]> {
+  const { resources } = await (
+    await ordersContainer()
+  ).items
+    .query<StockBrokerOrderRecord>({
+      query:
+        "SELECT * FROM c WHERE c.userId = @userId ORDER BY c.createdAt DESC",
+      parameters: [{ name: "@userId", value: userId }],
+    })
+    .fetchAll();
+  return resources;
+}
+
 export async function recordBrokerOrder(
   input: Omit<StockBrokerOrderRecord, "id" | "createdAt"> & {
     id?: string;
