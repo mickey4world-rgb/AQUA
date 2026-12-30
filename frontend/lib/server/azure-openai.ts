@@ -1,4 +1,5 @@
 import { AzureOpenAI } from "openai";
+import type { ChatCompletion, ChatCompletionCreateParamsNonStreaming } from "openai/resources/chat/completions";
 
 /** domestic = 日本リージョンにデータを留める用途（AI 合議・国内限定） */
 export type AzureOpenAiResidency = "domestic" | "global";
@@ -27,6 +28,49 @@ export function getAzureOpenAiCheapDeployment(): string {
     process.env.SOLUNA_OPENAI_DEPLOYMENT?.trim() ||
     "aqua-cheap"
   );
+}
+
+/** nano / GPT-5 系は temperature 非対応。reasoning_effort も未対応なら外して再試行する */
+export function isAzureOpenAiReasoningLikeDeployment(deployment: string): boolean {
+  return /nano|aqua-cheap|gpt-5|gpt5|o1|o3|o4|reason/i.test(deployment);
+}
+
+/**
+ * News Search 翻訳・関係図メモ解析・名刺 OCR 向け。
+ * AZURE_OPENAI_DEPLOYMENT（gpt-4o）には落とさない。
+ */
+export function getAzureOpenAiExtractDeployment(): string {
+  return (
+    process.env.AZURE_OPENAI_DEPLOYMENT_DOMESTIC_FAST?.trim() ||
+    getAzureOpenAiCheapDeployment()
+  );
+}
+
+export async function createAzureOpenAiChatCompletion(
+  client: AzureOpenAI,
+  body: ChatCompletionCreateParamsNonStreaming,
+): Promise<ChatCompletion> {
+  const reasoning = isAzureOpenAiReasoningLikeDeployment(body.model);
+  const request: ChatCompletionCreateParamsNonStreaming = reasoning
+    ? { ...body, reasoning_effort: body.reasoning_effort ?? "low" }
+    : body;
+  if (reasoning) {
+    delete request.temperature;
+  }
+
+  try {
+    return await client.chat.completions.create(request);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (
+      reasoning &&
+      /reasoning_effort|unknown|unsupported|invalid|temperature/i.test(message)
+    ) {
+      const { reasoning_effort: _ignored, temperature: _temp, ...fallbackBody } = request;
+      return await client.chat.completions.create(fallbackBody);
+    }
+    throw error;
+  }
 }
 
 /** 合議 deep など高負荷向け（未設定時は council-gpt5） */

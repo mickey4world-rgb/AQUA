@@ -1,7 +1,8 @@
 import {
   assertJapanResidency,
+  createAzureOpenAiChatCompletion,
   getAzureOpenAiClient,
-  getAzureOpenAiDeployment,
+  getAzureOpenAiExtractDeployment,
   getDomesticDataRegionLabel,
   isDomesticJapanResidencyConfigured,
 } from "@/lib/server/azure-openai";
@@ -23,10 +24,9 @@ import {
   type RelationWorkspace,
 } from "@/lib/types/work-relations";
 
-function domesticDeployment(): string {
-  return (
-    process.env.AZURE_OPENAI_DEPLOYMENT_DOMESTIC ?? getAzureOpenAiDeployment()
-  );
+/** メモ解析・名刺 OCR は抽出タスクなので安価デプロイ。国内リージョンは維持する。 */
+export function getWorkRelationsAzureDeployment(): string {
+  return getAzureOpenAiExtractDeployment();
 }
 
 function extractJson(raw: string): unknown {
@@ -330,13 +330,13 @@ export async function parseRelationMemo(
     )
     .join("\n");
 
-  const deployment = domesticDeployment();
+  const deployment = getWorkRelationsAzureDeployment();
   const client = getAzureOpenAiClient(deployment, "domestic");
 
   try {
-    const completion = await client.chat.completions.create({
+    const completion = await createAzureOpenAiChatCompletion(client, {
       model: deployment,
-      max_completion_tokens: 2000,
+      max_completion_tokens: 4000,
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
@@ -434,13 +434,13 @@ export async function scanRelationBusinessCard(
   const image = normalizeCardImageDataUrl(imageDataUrl);
   if (!image.ok) return image;
 
-  const deployment = domesticDeployment();
+  const deployment = getWorkRelationsAzureDeployment();
   const client = getAzureOpenAiClient(deployment, "domestic");
 
   try {
-    const completion = await client.chat.completions.create({
+    const completion = await createAzureOpenAiChatCompletion(client, {
       model: deployment,
-      max_completion_tokens: 800,
+      max_completion_tokens: 2000,
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: CARD_SYSTEM_PROMPT },

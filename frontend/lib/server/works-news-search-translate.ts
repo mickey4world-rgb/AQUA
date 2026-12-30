@@ -4,8 +4,9 @@ import {
   stripJsonFence,
 } from "@/lib/server/gemini";
 import {
+  createAzureOpenAiChatCompletion,
   getAzureOpenAiClient,
-  getAzureOpenAiDeployment,
+  getAzureOpenAiExtractDeployment,
   isAzureOpenAiConfigured,
 } from "@/lib/server/azure-openai";
 import { recordTokenUsage } from "@/lib/server/token-usage";
@@ -62,12 +63,11 @@ JSON:
 
   if (!text && isAzureOpenAiConfigured()) {
     try {
-      const client = getAzureOpenAiClient();
-      const deployment = getAzureOpenAiDeployment();
-      const completion = await client.chat.completions.create({
+      const deployment = getAzureOpenAiExtractDeployment();
+      const client = getAzureOpenAiClient(deployment);
+      const completion = await createAzureOpenAiChatCompletion(client, {
         model: deployment,
-        max_completion_tokens: 3072,
-        temperature: 0.1,
+        max_completion_tokens: 4096,
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: system },
