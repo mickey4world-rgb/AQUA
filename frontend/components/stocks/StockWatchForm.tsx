@@ -83,7 +83,7 @@ export default function StockWatchForm({
 
   const isJp = market === "jp";
   const currencyLabel = isJp ? "JPY" : "USD";
-  const tickerPlaceholder = isJp ? "7203" : "TSLA";
+  const tickerPlaceholder = isJp ? "7203 / 247A" : "TSLA";
   const namePlaceholder = isJp ? "トヨタ自動車" : "Tesla, Inc.";
   const pricePlaceholder = isJp ? "2500" : "395.00";
 
@@ -112,7 +112,10 @@ export default function StockWatchForm({
             onChange={(e) =>
               setTicker(
                 isJp
-                  ? e.target.value.replace(/[^\d.]/g, "")
+                  ? e.target.value
+                      .toUpperCase()
+                      .replace(/[^0-9A-Z.]/g, "")
+                      .slice(0, 6)
                   : e.target.value.toUpperCase(),
               )
             }
@@ -122,7 +125,7 @@ export default function StockWatchForm({
           />
           <p className="mt-1 text-xs text-slate-500">
             {isJp
-              ? "4桁コード（例: 7203）。Yahoo 用に .T は自動付与されます"
+              ? "東証コード（例: 7203 / 247A）。Yahoo 用に .T は自動付与されます"
               : "ティッカーシンボル（例: TSLA）を入力"}
           </p>
         </div>

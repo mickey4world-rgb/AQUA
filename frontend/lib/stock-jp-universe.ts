@@ -108,11 +108,29 @@ export const STOCK_JP_UNIVERSE: readonly StockJpUniverseEntry[] = [
     tags: ["edtech"],
     tier: "satellite",
   },
+  {
+    code: "9501",
+    name: "東京電力HD",
+    tags: ["energy"],
+    tier: "core",
+  },
+  {
+    code: "3858",
+    name: "ユビキタスAI",
+    tags: ["ai", "theme"],
+    tier: "satellite",
+  },
+  {
+    code: "247A",
+    name: "AIロボティクス",
+    tags: ["ai", "theme"],
+    tier: "satellite",
+  },
 ] as const;
 
 export function stockJpUniverseByCode(
   code: string,
 ): StockJpUniverseEntry | undefined {
-  const normalized = code.replace(/\.T$/i, "");
+  const normalized = code.replace(/\.T$/i, "").toUpperCase();
   return STOCK_JP_UNIVERSE.find((e) => e.code === normalized);
 }

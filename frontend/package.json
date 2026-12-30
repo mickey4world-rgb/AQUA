@@ -34,6 +34,7 @@
     "test:soluna-hunt-materials": "npx --yes tsx lib/soluna-hunt-materials.test.ts",
     "test:soluna-hunt": "npx --yes tsx lib/soluna-hunt-improvements.test.ts",
     "test:stock-weekly-changes": "npx --yes tsx lib/stock-weekly-change-labels.test.ts",
+    "test:stock-jp-code": "npx --yes tsx lib/stock-utils.test.ts && npx --yes tsx lib/stock-chart-links.test.ts",
     "seed:users": "node scripts/seed-users.mjs",
     "setup:token-usage": "node scripts/setup-token-usage.mjs",
     "setup:access-logs": "node scripts/setup-access-logs.mjs",

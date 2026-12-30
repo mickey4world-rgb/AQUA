@@ -21,12 +21,24 @@ export const STOCK_SORT_OPTIONS: { value: StockSortKey; label: string }[] = [
   { value: "value-asc", label: "評価額（低い順）" },
 ];
 
+/**
+ * 東証コード: 数字4桁（7203）または数字3桁＋英字1桁（247A）。
+ * `.T` / `TSE:` / `JPX:` 付きも受ける。
+ */
+export function parseJpStockCode(raw: string): string | null {
+  let s = raw.trim().toUpperCase();
+  if (s.startsWith("TSE:")) s = s.slice(4);
+  else if (s.startsWith("JPX:")) s = s.slice(4);
+  s = s.replace(/\.T$/, "");
+  return /^(?:\d{4}|\d{3}[A-Z])$/.test(s) ? s : null;
+}
+
 export function normalizeTicker(ticker: string, market: StockMarket): string {
   const trimmed = ticker.trim().toUpperCase();
 
   if (market === "jp") {
-    if (/^\d{4}$/.test(trimmed)) return `${trimmed}.T`;
-    if (/^\d{4}\.T$/.test(trimmed)) return trimmed;
+    const code = parseJpStockCode(trimmed);
+    if (code) return `${code}.T`;
     return trimmed;
   }
 
@@ -49,7 +61,9 @@ export function formatPrice(value: number, market: StockMarket): string {
 }
 
 export function displayTicker(ticker: string, market: StockMarket): string {
-  if (market === "jp") return ticker.replace(/\.T$/, "");
+  if (market === "jp") {
+    return parseJpStockCode(ticker) ?? ticker.replace(/\.T$/i, "").toUpperCase();
+  }
   return ticker;
 }
 

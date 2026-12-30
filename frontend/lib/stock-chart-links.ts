@@ -1,21 +1,18 @@
 /**
  * 外部チャート（ローソク足）リンク。埋め込みより安定・規約安全。
- * 日本株は東証4桁コード前提。
+ * 日本株は東証コード（数字4桁、または数字3桁＋英字1桁）。
  */
+import { parseJpStockCode } from "./stock-utils";
+
 export type StockChartLink = {
   id: "kabutan" | "tradingview" | "yahoo-jp";
   label: string;
   href: string;
 };
 
-/** 7203 / 7203.T / TSE:7203 → 4桁 */
+/** 7203 / 247A / 7203.T / TSE:247A → 東証コード */
 export function jpStockCode4(raw: string): string | null {
-  const s = raw.trim().toUpperCase();
-  const m =
-    s.match(/^(\d{4})(?:\.T)?$/) ||
-    s.match(/^TSE:(\d{4})$/) ||
-    s.match(/^JPX:(\d{4})$/);
-  return m?.[1] ?? null;
+  return parseJpStockCode(raw);
 }
 
 export function stockChartLinksForCode(codeOrTicker: string): StockChartLink[] {

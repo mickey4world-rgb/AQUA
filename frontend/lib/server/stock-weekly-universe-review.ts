@@ -25,7 +25,7 @@ import {
   type WeeklyScoreResult,
 } from "@/lib/stock-weekly-rotation";
 import { getLatestWorksNewsDigest } from "@/lib/server/works-news-search-store";
-import { displayTicker } from "@/lib/stock-utils";
+import { displayTicker, parseJpStockCode } from "@/lib/stock-utils";
 import type { StockWatch } from "@/lib/types/stock";
 import type { NewsSearchDigest } from "@/lib/types/works-news-search";
 const yahooFinance = new YahooFinance({
@@ -84,7 +84,9 @@ async function quoteRow(code: string): Promise<{
   name: string;
 } | null> {
   try {
-    const q = await yahooFinance.quote(`${code}.T`);
+    const jpCode = parseJpStockCode(code);
+    if (!jpCode) return null;
+    const q = await yahooFinance.quote(`${jpCode}.T`);
     const price = Number(q.regularMarketPrice ?? q.regularMarketPreviousClose);
     const changePct = Number(q.regularMarketChangePercent ?? 0);
     const avgVolume = Number(q.averageDailyVolume3Month ?? q.regularMarketVolume);
