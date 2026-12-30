@@ -3,7 +3,7 @@
  */
 import {
   STOCK_HARD_TAKE_PROFIT_MULT,
-  STOCK_MONTHLY_SELL_PROFIT_TARGET_YEN,
+  stockMonthlySellProfitTargetYen,
   STOCK_PRINCIPAL_YEN,
 } from "@/lib/stock-trade-constants";
 import type { StockBrokerSnapshot } from "@/lib/types/stock-broker";
@@ -73,7 +73,7 @@ export function buildStockPortfolioOverview(input: {
 }): StockPortfolioOverview {
   const principal = input.principalYen ?? STOCK_PRINCIPAL_YEN;
   const monthlyTarget =
-    input.monthlyTargetYen ?? STOCK_MONTHLY_SELL_PROFIT_TARGET_YEN;
+    input.monthlyTargetYen ?? stockMonthlySellProfitTargetYen();
   const cashYen = Math.round(input.snapshot?.cash.stockAccountWallet ?? 0);
   const holdingsValueYen = Math.round(
     (input.snapshot?.holdings ?? []).reduce(

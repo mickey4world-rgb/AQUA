@@ -4,7 +4,7 @@
  */
 import {
   STOCK_MAX_EQUITY_POINTS,
-  STOCK_MONTHLY_SELL_PROFIT_TARGET_YEN,
+  stockMonthlySellProfitTargetYen,
   STOCK_PRINCIPAL_YEN,
 } from "@/lib/stock-trade-constants";
 import type { StockBrokerOrderRecord } from "@/lib/types/stock-broker-trade";
@@ -66,9 +66,9 @@ export function buildStockEquityPerformance(input: {
   nowIso?: string;
 }): StockEquityPerformance {
   const principal = input.principalYen ?? STOCK_PRINCIPAL_YEN;
-  const monthlyTarget =
-    input.monthlyTargetYen ?? STOCK_MONTHLY_SELL_PROFIT_TARGET_YEN;
   const nowIso = input.nowIso ?? new Date().toISOString();
+  const monthlyTarget =
+    input.monthlyTargetYen ?? stockMonthlySellProfitTargetYen(new Date(nowIso));
   const month = jstMonthPrefix(nowIso);
 
   const trades = [...input.orders]

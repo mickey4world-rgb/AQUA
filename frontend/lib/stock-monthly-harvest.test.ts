@@ -14,6 +14,10 @@ import {
 import { decideStockSellIntent } from "./stock-sell-policy";
 import { planWeeklyRotation, scoreTakeProfitEase } from "./stock-weekly-rotation";
 import type { StockBrokerOrderRecord } from "./types/stock-broker-trade";
+import {
+  STOCK_MONTHLY_SELL_PROFIT_TARGET_FROM_2027_01_YEN,
+  stockMonthlySellProfitTargetYen,
+} from "./stock-trade-constants";
 
 {
   // 楽天クラス（〜千円）は月次エンジン向き、超高額は向きにくい
@@ -165,6 +169,23 @@ import type { StockBrokerOrderRecord } from "./types/stock-broker-trade";
     plan.desiredActiveCodes.includes("4755"),
     `月次エンジンが desired に入る: ${plan.desiredActiveCodes.join(",")}`,
   );
+}
+
+{
+  assert.equal(
+    stockMonthlySellProfitTargetYen(new Date("2026-12-30T03:00:00+09:00")),
+    16_000,
+  );
+  assert.equal(
+    stockMonthlySellProfitTargetYen(new Date("2027-01-01T00:30:00+09:00")),
+    STOCK_MONTHLY_SELL_PROFIT_TARGET_FROM_2027_01_YEN,
+  );
+  assert.ok(STOCK_MONTHLY_SELL_PROFIT_TARGET_FROM_2027_01_YEN >= 3_000);
+  const jan = evaluateMonthlyHarvestStatus({
+    orders: [],
+    now: new Date("2027-01-10T03:00:00Z"),
+  });
+  assert.equal(jan.targetYen, 3_000);
 }
 
 console.log("stock-monthly-harvest.test.ts: ok");

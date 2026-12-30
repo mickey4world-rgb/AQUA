@@ -128,20 +128,11 @@ function sliceAmount(totalYen: number, take: number, whole: number): number {
   return Math.round((totalYen * take) / whole);
 }
 
+/** 一覧の利益は、その行に出している売金額と買金額の差。保存済み実現損益が食い違っても使わない。 */
 function pnlForSlice(input: {
   buyAmountYen: number;
   sellAmountYen: number;
-  qty: number;
-  sellQty: number;
-  sellRealizedPnlYen?: number;
 }): number {
-  if (
-    typeof input.sellRealizedPnlYen === "number" &&
-    Number.isFinite(input.sellRealizedPnlYen) &&
-    input.sellQty > 0
-  ) {
-    return Math.round((input.sellRealizedPnlYen * input.qty) / input.sellQty);
-  }
   return input.sellAmountYen - input.buyAmountYen;
 }
 
@@ -210,9 +201,6 @@ export function buildStockSymbolTradeLedger(
         pnlYen: pnlForSlice({
           buyAmountYen,
           sellAmountYen,
-          qty: take,
-          sellQty: o.qty,
-          sellRealizedPnlYen: o.realizedPnlYen,
         }),
         pnlAfterTaxYen: null,
         dryRun: dryRun || lot.dryRun,
@@ -242,10 +230,10 @@ export function buildStockSymbolTradeLedger(
         sellAmountYen,
         qty: remain,
         pnlYen:
-          typeof o.realizedPnlYen === "number"
-            ? Math.round((o.realizedPnlYen * remain) / o.qty)
-            : buyAmountYen != null
-              ? sellAmountYen - buyAmountYen
+          buyAmountYen != null
+            ? sellAmountYen - buyAmountYen
+            : typeof o.realizedPnlYen === "number"
+              ? Math.round((o.realizedPnlYen * remain) / o.qty)
               : null,
         pnlAfterTaxYen: null,
         dryRun,

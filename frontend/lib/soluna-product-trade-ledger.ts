@@ -141,10 +141,7 @@ export function buildSolunaProductTradeLedger(
       const take = Math.min(remain, lot.remainingQty);
       const buyAmountYen = sliceAmount(lot.amountYen, take, lot.originalQty);
       const sellAmountYen = sliceAmount(Math.round(trade.sizeJpy), take, qty);
-      const pnlYen =
-        typeof trade.realizedPnlJpy === "number" && Number.isFinite(trade.realizedPnlJpy)
-          ? Math.round((trade.realizedPnlJpy * take) / qty)
-          : sellAmountYen - buyAmountYen;
+      const pnlYen = sellAmountYen - buyAmountYen;
       pushRow({
         kind: "closed",
         product,

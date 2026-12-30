@@ -10,12 +10,37 @@ export const STOCK_PRINCIPAL_YEN = 800_000;
 /**
  * 月次売り益目標 = 元本 × この比率（以上）。
  * 日本株は100株単位で利益が大きくなりやすいため 2%（80万なら 16,000円/月）。
+ * 2027年1月以降は税引前 3,000円以上。
  */
 export const STOCK_MONTHLY_SELL_PROFIT_TARGET_RATE = 0.02;
 
 export const STOCK_MONTHLY_SELL_PROFIT_TARGET_YEN = Math.round(
   STOCK_PRINCIPAL_YEN * STOCK_MONTHLY_SELL_PROFIT_TARGET_RATE,
 );
+
+/** 2027年1月以降の月次売り益目標（税引前・円） */
+export const STOCK_MONTHLY_SELL_PROFIT_TARGET_FROM_2027_01_YEN = 3_000;
+
+export function jstYearMonth(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tokyo",
+    year: "numeric",
+    month: "2-digit",
+  }).format(now);
+}
+
+/** 当月の売り益目標。実現損益は税引前。2027-01 から 3,000円。 */
+export function stockMonthlySellProfitTargetYen(now: Date = new Date()): number {
+  if (jstYearMonth(now) >= "2027-01") {
+    return STOCK_MONTHLY_SELL_PROFIT_TARGET_FROM_2027_01_YEN;
+  }
+  return STOCK_MONTHLY_SELL_PROFIT_TARGET_YEN;
+}
+
+export function stockMonthlySellProfitTargetRate(now: Date = new Date()): number {
+  const target = stockMonthlySellProfitTargetYen(now);
+  return STOCK_PRINCIPAL_YEN > 0 ? target / STOCK_PRINCIPAL_YEN : 0;
+}
 
 /** 1インテントあたり買付概算上限（円）— 通常モード */
 export const STOCK_MAX_TRADE_YEN = 500_000;

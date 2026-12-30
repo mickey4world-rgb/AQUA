@@ -286,8 +286,8 @@ export default function StockBrokerPanel({
   const syncStale = syncAgeHours != null && syncAgeHours > 24;
 
   const goalBadge = goals
-    ? `元本目安 ${formatYen(goals.principalYen)} · 月次売り益 ${(goals.monthlySellProfitTargetRate * 100).toFixed(1)}%（${formatYen(goals.monthlySellProfitTargetYen)}）`
-    : "元本目安 80万 · 月次売り益 2%";
+    ? `元本目安 ${formatYen(goals.principalYen)} · 月次売り益 税引前 ${formatYen(goals.monthlySellProfitTargetYen)}`
+    : "元本目安 80万 · 月次売り益 税引前";
 
   const liveMode = data?.liveMode;
   const allowLive = liveMode?.allowLiveOrders === true;

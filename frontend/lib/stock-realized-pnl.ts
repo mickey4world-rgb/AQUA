@@ -2,6 +2,7 @@
  * 日本株売り約定の実現損益を推定・補完する。
  * 発注報告に realizedPnlYen が無い過去ログでも、理由文・単価から復元する。
  */
+import { parseSettlementYen } from "@/lib/stock-symbol-trade-ledger";
 import type { StockBrokerOrderRecord } from "@/lib/types/stock-broker-trade";
 
 const FORECAST_RE = /実現見込み\s*([+-]?\d[\d,]*)\s*円/;
@@ -109,9 +110,25 @@ export function estimateSellRealizedPnlYen(input: {
   return null;
 }
 
+type FifoLot = {
+  remainingQty: number;
+  originalQty: number;
+  amountYen: number;
+};
+
+function fillAmountYen(order: StockBrokerOrderRecord): number | null {
+  return parseSettlementYen(order);
+}
+
+function sliceAmount(totalYen: number, take: number, whole: number): number {
+  if (!(whole > 0)) return 0;
+  return Math.round((totalYen * take) / whole);
+}
+
 /**
  * 注文列を時系列で走査し、売りに realizedPnlYen / 単価を補完する。
  * チャート・前日サマリ・取引表の共通入口。
+ * 買い履歴がある売りは、保存値より FIFO の買金額・売金額差を優先する。
  */
 export function enrichBrokerOrdersForRealizedPnl(
   orders: StockBrokerOrderRecord[],
@@ -124,16 +141,39 @@ export function enrichBrokerOrdersForRealizedPnl(
       new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
   );
   const lastBuyPrice = new Map<string, number>();
+  const lotsBySymbol = new Map<string, FifoLot[]>();
+  const hasLive = sorted.some(
+    (o) =>
+      o.status === "submitted" &&
+      (o.side === "buy" || o.side === "sell") &&
+      o.symbol !== "_CHECK_",
+  );
   const out: StockBrokerOrderRecord[] = [];
 
   for (const o of sorted) {
-    if (
-      o.side === "buy" &&
+    const usableFill =
       (o.status === "submitted" || o.status === "dry_run") &&
+      o.symbol !== "_CHECK_" &&
+      (!hasLive || o.status === "submitted");
+
+    if (
+      usableFill &&
+      o.side === "buy" &&
       typeof o.priceYen === "number" &&
-      o.priceYen > 0
+      o.priceYen > 0 &&
+      o.qty > 0
     ) {
       lastBuyPrice.set(o.symbol, o.priceYen);
+      const amount = fillAmountYen(o);
+      if (amount != null) {
+        const lots = lotsBySymbol.get(o.symbol) ?? [];
+        lots.push({
+          remainingQty: o.qty,
+          originalQty: o.qty,
+          amountYen: amount,
+        });
+        lotsBySymbol.set(o.symbol, lots);
+      }
     }
 
     if (o.side !== "sell" || (o.status !== "submitted" && o.status !== "dry_run")) {
@@ -141,16 +181,44 @@ export function enrichBrokerOrdersForRealizedPnl(
       continue;
     }
 
+    let fifoPnl: number | null = null;
+    if (usableFill && o.qty > 0) {
+      const sellAmount = fillAmountYen(o);
+      const lots = lotsBySymbol.get(o.symbol) ?? [];
+      if (sellAmount != null) {
+        let remain = o.qty;
+        let buyCost = 0;
+        let matched = 0;
+        while (remain > 0 && lots.length > 0) {
+          const lot = lots[0]!;
+          const take = Math.min(remain, lot.remainingQty);
+          buyCost += sliceAmount(lot.amountYen, take, lot.originalQty);
+          lot.remainingQty -= take;
+          remain -= take;
+          matched += take;
+          if (lot.remainingQty <= 0) lots.shift();
+        }
+        lotsBySymbol.set(o.symbol, lots);
+        if (matched === o.qty) {
+          fifoPnl = sellAmount - buyCost;
+        } else if (matched > 0) {
+          fifoPnl = sliceAmount(sellAmount, matched, o.qty) - buyCost;
+        }
+      }
+    }
+
     const costHint =
       options?.costBySymbol?.get(o.symbol) ??
       lastBuyPrice.get(o.symbol) ??
       null;
-    const estimated = estimateSellRealizedPnlYen({
-      order: o,
-      costPriceYen: costHint,
-      fillPriceYen: o.priceYen,
-      priorBuyPriceYen: lastBuyPrice.get(o.symbol) ?? null,
-    });
+    const estimated =
+      fifoPnl ??
+      estimateSellRealizedPnlYen({
+        order: o,
+        costPriceYen: costHint,
+        fillPriceYen: o.priceYen,
+        priorBuyPriceYen: lastBuyPrice.get(o.symbol) ?? null,
+      });
 
     if (estimated == null && o.realizedPnlYen != null) {
       out.push(o);

@@ -7,7 +7,7 @@ import {
   STOCK_LOT_SIZE,
   STOCK_MAX_POSITION_PCT_OF_PRINCIPAL,
   STOCK_MAX_TRADE_YEN,
-  STOCK_MONTHLY_SELL_PROFIT_TARGET_YEN,
+  stockMonthlySellProfitTargetYen,
   STOCK_PRINCIPAL_YEN,
   STOCK_WEEKLY_MAX_ROTATIONS,
   STOCK_WEEKLY_OVERHEAT_CHANGE_PCT,
@@ -122,7 +122,8 @@ export function scoreTakeProfitEase(input: WeeklyScoreInput): WeeklyScoreResult 
   }
 
   if (affordable && tpYenAtTarget > 0) {
-    const ratio = tpYenAtTarget / STOCK_MONTHLY_SELL_PROFIT_TARGET_YEN;
+    const monthlyTargetYen = stockMonthlySellProfitTargetYen();
+    const ratio = tpYenAtTarget / monthlyTargetYen;
     const tpScore = Math.min(35, Math.round(ratio * 28));
     score += tpScore;
     reasons.push(
@@ -131,7 +132,7 @@ export function scoreTakeProfitEase(input: WeeklyScoreInput): WeeklyScoreResult 
 
     // 月次目標達成には回転が必要。1回が厚すぎ／薄すぎより、短期で回せる単元を優遇。
     const roundsToMonthly = Math.ceil(
-      STOCK_MONTHLY_SELL_PROFIT_TARGET_YEN / tpYenAtTarget,
+      monthlyTargetYen / tpYenAtTarget,
     );
     if (roundsToMonthly >= 4 && roundsToMonthly <= 15) {
       score += 16;

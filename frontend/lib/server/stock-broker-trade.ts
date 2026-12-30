@@ -54,7 +54,11 @@ import {
   isMonthlySwingCandidate,
 } from "@/lib/stock-monthly-harvest";
 import { getLatestDailyHarvestSlate } from "@/lib/server/stock-daily-harvest-slate";
-import { formatSellRealizedForecast } from "@/lib/stock-realized-pnl";
+import {
+  enrichBrokerOrdersForRealizedPnl,
+  formatSellRealizedForecast,
+} from "@/lib/stock-realized-pnl";
+import { mergeStockBrokerOrdersWithStatementFills } from "@/lib/stock-broker-statement-fills";
 import type {
   StockBrokerBuySkip,
   StockBrokerOrderRecord,
@@ -200,7 +204,10 @@ export async function buildStockBrokerTradeIntents(
   const lessonBias = await getStockTradeLessonBias(userId).catch(() => null);
   const preferEarlierTakeProfit = Boolean(lessonBias?.preferEarlierTakeProfit);
   const avoidChaseBuys = Boolean(lessonBias?.avoidChaseBuys);
-  const monthlyHarvest = evaluateMonthlyHarvestStatus({ orders: recentOrders });
+  const ordersForHarvest = enrichBrokerOrdersForRealizedPnl(
+    mergeStockBrokerOrdersWithStatementFills(recentOrders, userId),
+  );
+  const monthlyHarvest = evaluateMonthlyHarvestStatus({ orders: ordersForHarvest });
   const holdingHarvest = snapshot.holdings.some(
     (h) => h.qty >= STOCK_LOT_SIZE && isMonthlyRotationCandidate(h.price),
   );

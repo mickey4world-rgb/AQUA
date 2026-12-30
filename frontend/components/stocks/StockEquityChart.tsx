@@ -127,8 +127,8 @@ export default function StockEquityChart({ perf }: Props) {
           実現損益の推移（元本 → 現在）
         </p>
         <p className="mt-1 text-[11px] text-slate-500">
-          売りで確定した損益だけを積み上げます（保有の時価は含めません）。破線は月次目標（元本の
-          2%）、点は売買。証券明細で補完した約定（例: 10/20
+          売りで確定した損益だけを積み上げます（保有の時価は含めません）。破線は月次目標（税引前
+          {formatYen(perf.monthlyTargetYen)}）、点は売買。証券明細で補完した約定（例: 10/20
           の短期売り損）も含みます。
         </p>
       </div>
@@ -155,7 +155,7 @@ export default function StockEquityChart({ perf }: Props) {
           </p>
         </div>
         <div>
-          <p className="text-[10px] text-slate-500">今月の売り益目標</p>
+          <p className="text-[10px] text-slate-500">今月の売り益目標（税引前）</p>
           <p className="text-xl font-semibold text-amber-200">
             {formatYen(perf.monthlyTargetYen)}
           </p>
@@ -312,7 +312,7 @@ export default function StockEquityChart({ perf }: Props) {
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-0.5 w-4 rounded border border-dashed border-amber-400/70" />
-          月次目標（元本+2%）
+          月次目標（税引前 {formatYen(perf.monthlyTargetYen)}）
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-0.5 w-4 rounded border border-dashed border-slate-400/70" />

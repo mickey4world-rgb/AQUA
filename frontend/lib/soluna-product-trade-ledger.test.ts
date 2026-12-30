@@ -90,4 +90,25 @@ const empty = buildSolunaProductTradeLedger([]);
 assert.equal(empty.groups.length, 0);
 assert.equal(empty.pnlYen, 0);
 
+const stale = buildSolunaProductTradeLedger([
+  trade({
+    id: "b-stale",
+    side: "BUY",
+    product: "XRP_JPY",
+    createdAt: "2030-02-03T00:15:00.000Z",
+    sizeJpy: 63600,
+    priceBtc: 636,
+  }),
+  trade({
+    id: "s-stale",
+    side: "SELL",
+    product: "XRP_JPY",
+    createdAt: "2030-02-21T00:15:00.000Z",
+    sizeJpy: 59400,
+    priceBtc: 594,
+    realizedPnlJpy: 900,
+  }),
+]);
+assert.equal(stale.groups[0]!.rows[0]!.pnlYen, -4200);
+
 console.log("soluna-product-trade-ledger.test.ts ok");

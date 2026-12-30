@@ -37,8 +37,8 @@ import {
   STOCK_CUMULATIVE_MAX_LOSS_YEN,
   STOCK_DAILY_HARVEST_SLATE_SIZE,
   STOCK_MONTHLY_MAX_LOSS_YEN,
-  STOCK_MONTHLY_SELL_PROFIT_TARGET_RATE,
-  STOCK_MONTHLY_SELL_PROFIT_TARGET_YEN,
+  stockMonthlySellProfitTargetRate,
+  stockMonthlySellProfitTargetYen,
   STOCK_PER_TRADE_MAX_LOSS_YEN,
   STOCK_PRINCIPAL_YEN,
   STOCK_SMALL_INVEST_CASH_FLOOR_YEN,
@@ -95,17 +95,20 @@ export async function GET(request: Request) {
       costBySymbol,
     });
 
+    const monthlyTargetYen = stockMonthlySellProfitTargetYen();
+    const monthlyTargetRate = stockMonthlySellProfitTargetRate();
+
     const equityPerformance = buildStockEquityPerformance({
       orders: ordersForChart,
       principalYen: STOCK_PRINCIPAL_YEN,
-      monthlyTargetYen: STOCK_MONTHLY_SELL_PROFIT_TARGET_YEN,
+      monthlyTargetYen,
     });
 
     const portfolioOverview = buildStockPortfolioOverview({
       snapshot,
       equity: equityPerformance,
       principalYen: STOCK_PRINCIPAL_YEN,
-      monthlyTargetYen: STOCK_MONTHLY_SELL_PROFIT_TARGET_YEN,
+      monthlyTargetYen,
     });
     const productProjections = buildStockProductProjections({
       snapshot,
@@ -213,7 +216,7 @@ export async function GET(request: Request) {
 
     const monthlyHarvest = evaluateMonthlyHarvestStatus({
       orders: ordersForChart,
-      targetYen: STOCK_MONTHLY_SELL_PROFIT_TARGET_YEN,
+      targetYen: monthlyTargetYen,
     });
 
     const statementFills = loadStatementFills();
@@ -298,8 +301,8 @@ export async function GET(request: Request) {
       },
       goals: {
         principalYen: STOCK_PRINCIPAL_YEN,
-        monthlySellProfitTargetYen: STOCK_MONTHLY_SELL_PROFIT_TARGET_YEN,
-        monthlySellProfitTargetRate: STOCK_MONTHLY_SELL_PROFIT_TARGET_RATE,
+        monthlySellProfitTargetYen: monthlyTargetYen,
+        monthlySellProfitTargetRate: monthlyTargetRate,
         smallInvestCashFloorYen: STOCK_SMALL_INVEST_CASH_FLOOR_YEN,
         smallInvestMode: cash < STOCK_SMALL_INVEST_CASH_FLOOR_YEN,
       },

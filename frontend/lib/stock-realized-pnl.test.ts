@@ -91,4 +91,31 @@ assert.equal(
   "enrich 後にグラフ／表へ載る",
 );
 
+const staleStored = enrichBrokerOrdersForRealizedPnl([
+  order({
+    id: "buy-stale",
+    side: "buy",
+    symbol: "9005",
+    qty: 100,
+    status: "submitted",
+    priceYen: 254,
+    createdAt: "2030-02-03T00:15:00.000Z",
+  }),
+  order({
+    id: "sell-stale",
+    side: "sell",
+    symbol: "9005",
+    qty: 100,
+    status: "submitted",
+    priceYen: 242,
+    realizedPnlYen: 400,
+    createdAt: "2030-02-20T00:15:00.000Z",
+  }),
+]);
+assert.equal(
+  staleStored.find((o) => o.id === "sell-stale")?.realizedPnlYen,
+  -1200,
+  "保存済み実現益が買値・売値と食い違えば FIFO の金額差を使う",
+);
+
 console.log("stock-realized-pnl.test.ts: ok");

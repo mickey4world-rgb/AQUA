@@ -190,4 +190,60 @@ const lossLedger = buildStockSymbolTradeLedger(
 assert.equal(lossLedger.groups[0]!.rows[0]!.pnlYen, -180);
 assert.equal(lossLedger.groups[0]!.rows[0]!.pnlAfterTaxYen, -180);
 
+const stalePnlLedger = buildStockSymbolTradeLedger(
+  [
+    order({
+      id: "sb",
+      side: "buy",
+      symbol: "9005",
+      qty: 100,
+      status: "submitted",
+      createdAt: "2030-02-03T00:15:00.000Z",
+      priceYen: 254,
+    }),
+    order({
+      id: "ss",
+      side: "sell",
+      symbol: "9005",
+      qty: 100,
+      status: "submitted",
+      createdAt: "2030-02-20T00:15:00.000Z",
+      priceYen: 242,
+      realizedPnlYen: 400,
+    }),
+    order({
+      id: "sb2",
+      side: "buy",
+      symbol: "9006",
+      qty: 100,
+      status: "submitted",
+      createdAt: "2030-02-04T00:15:00.000Z",
+      priceYen: 636,
+    }),
+    order({
+      id: "ss2",
+      side: "sell",
+      symbol: "9006",
+      qty: 100,
+      status: "submitted",
+      createdAt: "2030-02-21T00:15:00.000Z",
+      priceYen: 594,
+      realizedPnlYen: 900,
+    }),
+  ],
+  new Map([
+    ["9005", "サンプル通信"],
+    ["9006", "デモ商店"],
+  ]),
+);
+assert.equal(stalePnlLedger.groups.find((g) => g.symbol === "9005")!.rows[0]!.pnlYen, -1200);
+assert.equal(stalePnlLedger.groups.find((g) => g.symbol === "9006")!.rows[0]!.pnlYen, -4200);
+assert.ok(
+  stalePnlLedger.groups.every((g) =>
+    g.rows
+      .filter((r) => r.kind === "closed")
+      .every((r) => r.pnlYen === (r.sellAmountYen ?? 0) - (r.buyAmountYen ?? 0)),
+  ),
+);
+
 console.log("stock-symbol-trade-ledger.test.ts ok");

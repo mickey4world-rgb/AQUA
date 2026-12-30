@@ -49,7 +49,7 @@ export default function StockTradeRulesPanel({ rules }: Props) {
         仮想通貨（Soluna）と同様に番号付き。米国株の「保有株」ページとは別系統です。
         dry-run / 発注ログの理由に付く{" "}
         <span className="text-cyan-200/90">#8+#2</span> などと対応。
-        元本目安 80万円・毎月売り益目標は元本の 2%以上。
+        元本目安 80万円・毎月売り益目標は税引前の実現益です。
       </p>
 
       <div className="mt-4 space-y-4">
