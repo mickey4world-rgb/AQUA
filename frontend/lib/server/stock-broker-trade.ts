@@ -163,6 +163,9 @@ export async function buildStockBrokerTradeIntents(
   const minCashKeep = cash * STOCK_MIN_CASH_RATIO;
 
   const recentOrders = await listRecentBrokerOrders(userId, 200).catch(() => []);
+  const allOrdersForMonth = await listBrokerOrders(userId).catch(
+    () => recentOrders,
+  );
   const todayBuyYen = recentOrders
     .filter((o) => {
       if (o.side !== "buy") return false;
@@ -205,7 +208,7 @@ export async function buildStockBrokerTradeIntents(
   const preferEarlierTakeProfit = Boolean(lessonBias?.preferEarlierTakeProfit);
   const avoidChaseBuys = Boolean(lessonBias?.avoidChaseBuys);
   const ordersForHarvest = enrichBrokerOrdersForRealizedPnl(
-    mergeStockBrokerOrdersWithStatementFills(recentOrders, userId),
+    mergeStockBrokerOrdersWithStatementFills(allOrdersForMonth, userId),
   );
   const monthlyHarvest = evaluateMonthlyHarvestStatus({ orders: ordersForHarvest });
   const holdingHarvest = snapshot.holdings.some(

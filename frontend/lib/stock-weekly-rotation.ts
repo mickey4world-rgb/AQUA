@@ -39,6 +39,8 @@ export type WeeklyScoreInput = {
   /** Works News Search 適合ボーナス（0〜30） */
   newsFitBonus?: number;
   newsFitReasons?: string[];
+  /** 月次売り益目標（円）。省略時は定数関数の既定 */
+  monthlyTargetYen?: number;
 };
 
 export type WeeklyScoreResult = {
@@ -122,7 +124,10 @@ export function scoreTakeProfitEase(input: WeeklyScoreInput): WeeklyScoreResult 
   }
 
   if (affordable && tpYenAtTarget > 0) {
-    const monthlyTargetYen = stockMonthlySellProfitTargetYen();
+    const monthlyTargetYen =
+      input.monthlyTargetYen && input.monthlyTargetYen > 0
+        ? input.monthlyTargetYen
+        : stockMonthlySellProfitTargetYen();
     const ratio = tpYenAtTarget / monthlyTargetYen;
     const tpScore = Math.min(35, Math.round(ratio * 28));
     score += tpScore;

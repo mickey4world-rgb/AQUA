@@ -15,9 +15,10 @@ import { decideStockSellIntent } from "./stock-sell-policy";
 import { planWeeklyRotation, scoreTakeProfitEase } from "./stock-weekly-rotation";
 import type { StockBrokerOrderRecord } from "./types/stock-broker-trade";
 import {
-  STOCK_MONTHLY_SELL_PROFIT_TARGET_FROM_2027_01_YEN,
+  STOCK_MONTHLY_SELL_PROFIT_TARGET_FROM_2027_01_RATE,
   stockMonthlySellProfitTargetYen,
 } from "./stock-trade-constants";
+import { stockLastMonthRealizedTotalYen } from "./stock-equity-performance";
 
 {
   // 楽天クラス（〜千円）は月次エンジン向き、超高額は向きにくい
@@ -176,16 +177,58 @@ import {
     stockMonthlySellProfitTargetYen(new Date("2026-12-30T03:00:00+09:00")),
     16_000,
   );
+  assert.equal(STOCK_MONTHLY_SELL_PROFIT_TARGET_FROM_2027_01_RATE, 0.04);
   assert.equal(
     stockMonthlySellProfitTargetYen(new Date("2027-01-01T00:30:00+09:00")),
-    STOCK_MONTHLY_SELL_PROFIT_TARGET_FROM_2027_01_YEN,
+    32_000,
   );
-  assert.ok(STOCK_MONTHLY_SELL_PROFIT_TARGET_FROM_2027_01_YEN >= 3_000);
+  assert.equal(
+    stockMonthlySellProfitTargetYen(
+      new Date("2027-01-01T00:30:00+09:00"),
+      810_000,
+    ),
+    32_400,
+  );
+  assert.equal(
+    stockMonthlySellProfitTargetYen(
+      new Date("2027-01-01T00:30:00+09:00"),
+      799_001,
+    ),
+    31_961,
+  );
+
+  const priorSell = {
+    id: "s1",
+    userId: "u",
+    intentId: "i",
+    side: "sell",
+    symbol: "1111",
+    qty: 100,
+    status: "submitted",
+    dryRun: false,
+    createdAt: "2026-12-20T03:00:00.000Z",
+    realizedPnlYen: 10_000,
+  } as StockBrokerOrderRecord;
+  assert.equal(
+    stockLastMonthRealizedTotalYen(
+      [priorSell],
+      800_000,
+      new Date("2027-01-10T03:00:00+09:00"),
+    ),
+    810_000,
+  );
+
   const jan = evaluateMonthlyHarvestStatus({
     orders: [],
     now: new Date("2027-01-10T03:00:00Z"),
   });
-  assert.equal(jan.targetYen, 3_000);
+  assert.equal(jan.targetYen, 32_000);
+
+  const janWithProfit = evaluateMonthlyHarvestStatus({
+    orders: [priorSell],
+    now: new Date("2027-01-10T03:00:00Z"),
+  });
+  assert.equal(janWithProfit.targetYen, 32_400);
 }
 
 console.log("stock-monthly-harvest.test.ts: ok");

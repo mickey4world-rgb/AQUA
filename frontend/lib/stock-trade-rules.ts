@@ -226,7 +226,7 @@ export const STOCK_TRADE_RULES: StockTradeRule[] = [
     id: 20,
     category: "mode",
     title: "月次売り益目標",
-    summary: `毎月の売り側実現益（税引前）の合計が ${yen(stockMonthlySellProfitTargetYen())} 以上を目標。グラフ・達成率の基準。未達時は#50の少額刈り取りが動く`,
+    summary: `毎月の売り側実現益（税引前）の合計が ${yen(stockMonthlySellProfitTargetYen())} 以上を目標。2027年1月からは先月末の元本＋実現利益の4%以上。グラフ・達成率の基準。未達時は#50の少額刈り取りが動く`,
   },
   {
     id: 50,
@@ -445,9 +445,13 @@ export function formatStockTradeReasonWithRules(
   return reason || "—";
 }
 
-export function stockTradeRulesForApi() {
-  const targetYen = stockMonthlySellProfitTargetYen();
-  const targetRate = stockMonthlySellProfitTargetRate();
+export function stockTradeRulesForApi(
+  now: Date = new Date(),
+  lastMonthTotalYen?: number,
+) {
+  const targetYen = stockMonthlySellProfitTargetYen(now, lastMonthTotalYen);
+  const targetRate = stockMonthlySellProfitTargetRate(now);
+  const from2027 = targetRate >= 0.04;
   return STOCK_TRADE_RULES.map((rule) => ({
     id: rule.id,
     category: rule.category,
@@ -455,7 +459,9 @@ export function stockTradeRulesForApi() {
     title: rule.title,
     summary:
       rule.id === 20
-        ? `毎月の売り側実現益（税引前）の合計が元本 ${yen(STOCK_PRINCIPAL_YEN)} に対し ${yen(targetYen)}（${(targetRate * 100).toFixed(2)}%）以上を目標。グラフ・達成率の基準。未達時は#50の少額刈り取りが動く`
+        ? from2027
+          ? `毎月の売り側実現益（税引前）の合計が、先月末の元本＋実現利益 ${yen(lastMonthTotalYen && lastMonthTotalYen > 0 ? lastMonthTotalYen : STOCK_PRINCIPAL_YEN)} の ${(targetRate * 100).toFixed(0)}% 以上（${yen(targetYen)}）を目標。グラフ・達成率の基準。未達時は#50の少額刈り取りが動く`
+          : `毎月の売り側実現益（税引前）の合計が元本 ${yen(STOCK_PRINCIPAL_YEN)} に対し ${yen(targetYen)}（${(targetRate * 100).toFixed(2)}%）以上を目標。グラフ・達成率の基準。未達時は#50の少額刈り取りが動く`
         : rule.summary,
   }));
 }

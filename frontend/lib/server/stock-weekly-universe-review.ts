@@ -5,6 +5,12 @@
 import YahooFinance from "yahoo-finance2";
 import { COSMOS_CONTAINERS, getContainer } from "@/lib/server/cosmos";
 import { getStockBrokerSnapshot } from "@/lib/server/stock-broker";
+import { listBrokerOrders } from "@/lib/server/stock-broker-trade";
+import {
+  mergeStockBrokerOrdersWithStatementFills,
+} from "@/lib/stock-broker-statement-fills";
+import { enrichBrokerOrdersForRealizedPnl } from "@/lib/stock-realized-pnl";
+import { stockLastMonthRealizedTotalYen } from "@/lib/stock-equity-performance";
 import {
   createStockWatch,
   listStockWatches,
@@ -14,8 +20,10 @@ import { STOCK_JP_UNIVERSE, stockJpUniverseByCode } from "@/lib/stock-jp-univers
 import { scoreStockNewsAffinity } from "@/lib/stock-news-affinity";
 import {
   STOCK_HARD_TAKE_PROFIT_MULT,
+  STOCK_PRINCIPAL_YEN,
   STOCK_WEEKLY_MAX_ROTATIONS,
   STOCK_WEEKLY_TARGET_ACTIVE_JP,
+  stockMonthlySellProfitTargetYen,
 } from "@/lib/stock-trade-constants";
 import {
   jstWeekId,
@@ -291,11 +299,19 @@ export async function runWeeklyUniverseReview(options: {
     };
   }
 
-  const [watches, snapshot, newsDigest] = await Promise.all([
+  const [watches, snapshot, newsDigest, brokerOrders] = await Promise.all([
     listStockWatches(userId),
     getStockBrokerSnapshot(userId),
     getLatestWorksNewsDigest().catch((): NewsSearchDigest | null => null),
+    listBrokerOrders(userId).catch(() => []),
   ]);
+  const ordersForTarget = enrichBrokerOrdersForRealizedPnl(
+    mergeStockBrokerOrdersWithStatementFills(brokerOrders, userId),
+  );
+  const monthlyTargetYen = stockMonthlySellProfitTargetYen(
+    new Date(),
+    stockLastMonthRealizedTotalYen(ordersForTarget, STOCK_PRINCIPAL_YEN),
+  );
 
   const jpWatches = watches.filter((w) => (w.market ?? "us") === "jp");
   const watchesByCode = new Map(
@@ -342,6 +358,7 @@ export async function runWeeklyUniverseReview(options: {
         currentlyActive: watch?.isActive === true,
         newsFitBonus: news.bonus,
         newsFitReasons,
+        monthlyTargetYen,
       }),
     );
   }
@@ -377,6 +394,7 @@ export async function runWeeklyUniverseReview(options: {
           news.bonus > 0
             ? [`News Search 適合 +${news.bonus}`]
             : undefined,
+        monthlyTargetYen,
       }),
     );
   }

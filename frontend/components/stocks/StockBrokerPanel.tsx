@@ -40,6 +40,7 @@ type ApiRule = {
 
 type Goals = {
   principalYen: number;
+  lastMonthTotalYen?: number;
   monthlySellProfitTargetYen: number;
   monthlySellProfitTargetRate: number;
   smallInvestCashFloorYen: number;
@@ -286,7 +287,9 @@ export default function StockBrokerPanel({
   const syncStale = syncAgeHours != null && syncAgeHours > 24;
 
   const goalBadge = goals
-    ? `元本目安 ${formatYen(goals.principalYen)} · 月次売り益 税引前 ${formatYen(goals.monthlySellProfitTargetYen)}`
+    ? goals.monthlySellProfitTargetRate >= 0.04 && goals.lastMonthTotalYen
+      ? `先月末 ${formatYen(goals.lastMonthTotalYen)} · 月次売り益 税引前 ${formatYen(goals.monthlySellProfitTargetYen)}（4%以上）`
+      : `元本目安 ${formatYen(goals.principalYen)} · 月次売り益 税引前 ${formatYen(goals.monthlySellProfitTargetYen)}`
     : "元本目安 80万 · 月次売り益 税引前";
 
   const liveMode = data?.liveMode;

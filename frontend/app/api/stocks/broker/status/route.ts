@@ -10,7 +10,10 @@ import {
 import { getLatestWeeklyUniverseReview } from "@/lib/server/stock-weekly-universe-review";
 import { getLatestDailyHarvestSlate } from "@/lib/server/stock-daily-harvest-slate";
 import { buildStockBrokerActivity } from "@/lib/stock-broker-activity";
-import { buildStockEquityPerformance } from "@/lib/stock-equity-performance";
+import {
+  buildStockEquityPerformance,
+  stockLastMonthRealizedTotalYen,
+} from "@/lib/stock-equity-performance";
 import { enrichBrokerOrdersForRealizedPnl } from "@/lib/stock-realized-pnl";
 import {
   loadStatementFills,
@@ -95,7 +98,14 @@ export async function GET(request: Request) {
       costBySymbol,
     });
 
-    const monthlyTargetYen = stockMonthlySellProfitTargetYen();
+    const lastMonthTotalYen = stockLastMonthRealizedTotalYen(
+      ordersForChart,
+      STOCK_PRINCIPAL_YEN,
+    );
+    const monthlyTargetYen = stockMonthlySellProfitTargetYen(
+      new Date(),
+      lastMonthTotalYen,
+    );
     const monthlyTargetRate = stockMonthlySellProfitTargetRate();
 
     const equityPerformance = buildStockEquityPerformance({
@@ -117,7 +127,7 @@ export async function GET(request: Request) {
     });
 
     const tradeRules = [
-      ...stockTradeRulesForApi(),
+      ...stockTradeRulesForApi(new Date(), lastMonthTotalYen),
       ...(bias?.promotedRules ?? []).map((r, i) => ({
         id: 100 + i,
         category: "mode" as const,
@@ -301,6 +311,7 @@ export async function GET(request: Request) {
       },
       goals: {
         principalYen: STOCK_PRINCIPAL_YEN,
+        lastMonthTotalYen,
         monthlySellProfitTargetYen: monthlyTargetYen,
         monthlySellProfitTargetRate: monthlyTargetRate,
         smallInvestCashFloorYen: STOCK_SMALL_INVEST_CASH_FLOOR_YEN,

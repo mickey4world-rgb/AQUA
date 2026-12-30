@@ -8,9 +8,10 @@ export const STOCK_LOT_SIZE = 100;
 export const STOCK_PRINCIPAL_YEN = 800_000;
 
 /**
- * 月次売り益目標 = 元本 × この比率（以上）。
- * 日本株は100株単位で利益が大きくなりやすいため 2%（80万なら 16,000円/月）。
- * 2027年1月以降は税引前 3,000円以上。
+ * 月次売り益目標。
+ * 2026年12月まで: 元本 × 2%（80万なら 16,000円/月）。
+ * 2027年1月以降: 先月末の（元本＋累積実現利益）× 4% 以上。税引前。
+ * 損益ゼロなら 80万 × 4% = 32,000円。
  */
 export const STOCK_MONTHLY_SELL_PROFIT_TARGET_RATE = 0.02;
 
@@ -18,8 +19,8 @@ export const STOCK_MONTHLY_SELL_PROFIT_TARGET_YEN = Math.round(
   STOCK_PRINCIPAL_YEN * STOCK_MONTHLY_SELL_PROFIT_TARGET_RATE,
 );
 
-/** 2027年1月以降の月次売り益目標（税引前・円） */
-export const STOCK_MONTHLY_SELL_PROFIT_TARGET_FROM_2027_01_YEN = 3_000;
+/** 2027年1月以降の月次売り益目標比率（先月末残高に対する） */
+export const STOCK_MONTHLY_SELL_PROFIT_TARGET_FROM_2027_01_RATE = 0.04;
 
 export function jstYearMonth(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {
@@ -29,17 +30,26 @@ export function jstYearMonth(now: Date = new Date()): string {
   }).format(now);
 }
 
-/** 当月の売り益目標。実現損益は税引前。2027-01 から 3,000円。 */
-export function stockMonthlySellProfitTargetYen(now: Date = new Date()): number {
+/** 当月の売り益目標。実現損益は税引前。2027-01 から先月末残高の 4% 以上。 */
+export function stockMonthlySellProfitTargetYen(
+  now: Date = new Date(),
+  lastMonthTotalYen: number = STOCK_PRINCIPAL_YEN,
+): number {
   if (jstYearMonth(now) >= "2027-01") {
-    return STOCK_MONTHLY_SELL_PROFIT_TARGET_FROM_2027_01_YEN;
+    const base =
+      lastMonthTotalYen > 0 ? lastMonthTotalYen : STOCK_PRINCIPAL_YEN;
+    return Math.ceil(
+      base * STOCK_MONTHLY_SELL_PROFIT_TARGET_FROM_2027_01_RATE,
+    );
   }
   return STOCK_MONTHLY_SELL_PROFIT_TARGET_YEN;
 }
 
 export function stockMonthlySellProfitTargetRate(now: Date = new Date()): number {
-  const target = stockMonthlySellProfitTargetYen(now);
-  return STOCK_PRINCIPAL_YEN > 0 ? target / STOCK_PRINCIPAL_YEN : 0;
+  if (jstYearMonth(now) >= "2027-01") {
+    return STOCK_MONTHLY_SELL_PROFIT_TARGET_FROM_2027_01_RATE;
+  }
+  return STOCK_MONTHLY_SELL_PROFIT_TARGET_RATE;
 }
 
 /** 1インテントあたり買付概算上限（円）— 通常モード */

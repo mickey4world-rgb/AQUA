@@ -3,6 +3,7 @@
  * 線 = 元本 + 累積実現損益（含みは載せない）。買いマーカーは線を動かさない。
  */
 import {
+  jstYearMonth,
   STOCK_MAX_EQUITY_POINTS,
   stockMonthlySellProfitTargetYen,
   STOCK_PRINCIPAL_YEN,
@@ -56,6 +57,26 @@ function dateLabelJa(dateKey: string): string {
 
 function jstMonthPrefix(iso: string): string {
   return jstDateKey(iso).slice(0, 7);
+}
+
+/**
+ * 先月末の実現ベース残高 = 元本 + 当月より前の売り実現損益。
+ * 含み益は載せない（グラフと同じ）。
+ */
+export function stockLastMonthRealizedTotalYen(
+  orders: StockBrokerOrderRecord[],
+  principalYen: number = STOCK_PRINCIPAL_YEN,
+  now: Date = new Date(),
+): number {
+  const thisMonth = jstYearMonth(now);
+  let pnl = 0;
+  for (const o of orders) {
+    if (o.status !== "dry_run" && o.status !== "submitted") continue;
+    if (o.side !== "sell") continue;
+    if (jstMonthPrefix(o.createdAt) >= thisMonth) continue;
+    pnl += Number(o.realizedPnlYen ?? 0) || 0;
+  }
+  return Math.round(principalYen + pnl);
 }
 
 /** orders から実現損益概算（sell の realizedPnlYen、無ければ 0） */

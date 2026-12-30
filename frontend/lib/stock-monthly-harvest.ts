@@ -14,6 +14,7 @@ import {
   stockMonthlySellProfitTargetYen,
   STOCK_PRINCIPAL_YEN,
 } from "@/lib/stock-trade-constants";
+import { stockLastMonthRealizedTotalYen } from "@/lib/stock-equity-performance";
 import type { StockBrokerOrderRecord } from "@/lib/types/stock-broker-trade";
 
 /** sell-policy の STOCK_MIN_TAKE_PROFIT_RATE と揃える（循環 import 回避） */
@@ -168,7 +169,13 @@ export function evaluateMonthlyHarvestStatus(input: {
 }): MonthlyHarvestStatus {
   const now = input.now ?? new Date();
   const cal = jstMonthCalendar(now);
-  const targetYen = input.targetYen ?? stockMonthlySellProfitTargetYen(now);
+  const lastMonthTotalYen = stockLastMonthRealizedTotalYen(
+    input.orders,
+    STOCK_PRINCIPAL_YEN,
+    now,
+  );
+  const targetYen =
+    input.targetYen ?? stockMonthlySellProfitTargetYen(now, lastMonthTotalYen);
   const realizedSellProfitYen = monthToDateSellProfitYen(input.orders, now);
   const tradeCount = monthToDateTradeCount(input.orders, now);
   const remainingYen = Math.max(0, targetYen - realizedSellProfitYen);
